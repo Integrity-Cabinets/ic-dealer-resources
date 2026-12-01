@@ -1,10 +1,14 @@
 {
   "version": 1,
-  "updated": "2026-12-01T20:41:04.594Z",
+  "updated": "2026-12-01T21:07:03.726Z",
   "tabs": [
     {
       "id": "resources",
       "label": "IC Resources"
+    },
+    {
+      "id": "quickquote",
+      "label": "QuickQuote"
     },
     {
       "id": "catalogs",
@@ -60,7 +64,7 @@
       "featured": true
     },
     {
-      "tab": "orders",
+      "tab": "quickquote",
       "title": "Integrity Cabinets Quick Quote",
       "meta": "Version 1.0",
       "badge": {
@@ -70,18 +74,6 @@
       "url": "https://ic-quick-quote.netlify.app/",
       "featured": true,
       "new": "2026-09-14"
-    },
-    {
-      "tab": "orders",
-      "title": "IC Quick Quote How To",
-      "meta": "Guide",
-      "badge": {
-        "type": "doctype",
-        "text": "PDF"
-      },
-      "url": "ic-quick-quote.netlify.app/how-to.html",
-      "featured": false,
-      "new": "2026-11-10"
     },
     {
       "tab": "orders",
