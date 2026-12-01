@@ -1,12 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-10T21:30:21.238Z",
-  "header": {
-    "eyebrow": "Integrity Cabinets",
-    "title": "Downloadable Resources",
-    "subtitle": "",
-    "showStamp": true
-  },
+  "updated": "2026-12-01T20:41:04.594Z",
   "tabs": [
     {
       "id": "resources",
@@ -310,6 +304,18 @@
       },
       "url": "https://drive.google.com/uc?export=download&id=1a8_8EKCkQemSiwVk5K6oZUYKAdBz47NP",
       "featured": false
+    },
+    {
+      "tab": "Salesaid",
+      "title": "IC 2027 Dealer Product Guide",
+      "meta": "Effective January 1, 2027",
+      "badge": {
+        "type": "monogram",
+        "text": "IC"
+      },
+      "url": "https://drive.google.com/uc?export=download&id=1I6OsS_lO_ozQyv7NvzAqbmKne7CT0Hl0",
+      "featured": true,
+      "new": "2026-12-01"
     },
     {
       "tab": "Salesaid",
