@@ -1,6 +1,12 @@
 {
   "version": 1,
-  "updated": "2026-12-09T20:58:32.874Z",
+  "updated": "2026-12-09T21:45:26.244Z",
+  "header": {
+    "eyebrow": "Integrity Cabinets",
+    "title": "Downloadable Resources",
+    "subtitle": "",
+    "showStamp": true
+  },
   "tabs": [
     {
       "id": "resources",
@@ -51,6 +57,18 @@
       "url": "https://github.com/Integrity-Cabinets/ic-dealer-resources/releases/download/INTG265A-260908/INTG265A-260908.Zip",
       "featured": true,
       "new": "2026-05-29"
+    },
+    {
+      "tab": "resources",
+      "title": "IC - IMPACT Series - Specbook - 2027",
+      "meta": "Impact Series 2027",
+      "badge": {
+        "type": "monogram",
+        "text": "IC"
+      },
+      "url": "https://drive.google.com/uc?export=download&id=1TS6sPqPMPKGiTYpsfTpcds_c_tiSWvT2",
+      "featured": true,
+      "new": "2026-12-09"
     },
     {
       "tab": "resources",
