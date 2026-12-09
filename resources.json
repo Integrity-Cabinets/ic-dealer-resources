@@ -1,6 +1,12 @@
 {
   "version": 1,
-  "updated": "2026-12-01T21:07:03.726Z",
+  "updated": "2026-12-09T20:54:39.900Z",
+  "header": {
+    "eyebrow": "Integrity Cabinets",
+    "title": "Downloadable Resources",
+    "subtitle": "",
+    "showStamp": true
+  },
   "tabs": [
     {
       "id": "resources",
@@ -83,8 +89,9 @@
         "type": "doctype",
         "text": "FORM"
       },
-      "url": "https://drive.google.com/uc?export=download&id=1dYIH7bPSKv1PrWyVOLPAB-ysC3UkxfbF",
-      "featured": false
+      "url": "https://drive.google.com/uc?export=download&id=1OeIoxXXTsM_pLhvam-cgykDT83n2Q4Yw",
+      "featured": false,
+      "new": "2026-12-09"
     },
     {
       "tab": "hoods",
