@@ -1,0 +1,26 @@
+# One-time job: copies the Google Drive downloads into files/ on this branch.
+# Runs only on the migrate-drive-files branch and is deleted before merging.
+name: Move Drive files into the repo
+on:
+  push:
+    branches: [migrate-drive-files]
+permissions:
+  contents: write
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    if: "!contains(github.event.head_commit.message, '[migrated]')"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download from Drive and rewrite links
+        run: python scripts/migrate_drive_files.py
+      - name: Commit the files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add files resources.json
+          git commit -m "Move Google Drive downloads into files/ [migrated]" || echo "Nothing to commit"
+          git push
