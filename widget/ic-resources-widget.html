@@ -1,0 +1,634 @@
+<!--
+  =================================================================
+  INTEGRITY CABINETS — DEALER RESOURCES WIDGET (SECTION OVERVIEW)
+  =================================================================
+  Paste this entire block into a Squarespace Code Block, replacing the
+  old one (keep exactly one copy on the page).
+
+  Data comes from resources.json in the GitHub repo
+  Integrity-Cabinets/ic-dealer-resources (raw endpoint, no CDN cache).
+  All content edits happen in the data file / Resources Admin, not here.
+
+  Layout:
+    1. Header (eyebrow, title, optional subtitle, live count stamp)
+    2. Section overview: one card per section with icon, description,
+       resource count, "new" count and the kinds of files inside.
+    3. Clicking a section opens it: banner with the description and file
+       kinds, then the resource cards. "All sections" goes back.
+  The open section is kept in the page address (#resources=<id>), so the
+  browser Back button works and a section can be linked to directly.
+
+  Optional fields in resources.json (all safe to leave out):
+    header:   { eyebrow, title, subtitle, showStamp }
+    tabs[]:   icon        book | calculator | layers | hood | presentation |
+                          clipboard | wrench | shield | ruler | folder |
+                          video | tag
+              description one sentence shown on the section card
+    resources[]: type     pdf | zip | web | video | file
+                          (left out: guessed from the link)
+  =================================================================
+-->
+
+<div id="ic-resources-root">
+  <div class="ic-loading">Loading resources…</div>
+</div>
+
+<style>
+  #ic-resources-root {
+    --bg-card: #f4ead8;
+    --bg-card-hover: #ede0c7;
+    --gold: #b8884a;
+    --gold-light: #d4a565;
+    --gold-dim: #8c6535;
+    --new: #f0c27a;
+    --ink: #3a2e22;
+    --ink-soft: #6b5840;
+    --cream: #f0e2c4;
+    --muted: #cbb994;
+    --rule: rgba(184, 136, 74, 0.25);
+    --parchment-ink: #4a3a26;
+    font-family: 'Inter', sans-serif;
+    color: #e8ddc8;
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 0;
+    scroll-margin-top: 90px;
+  }
+  #ic-resources-root *, #ic-resources-root *::before, #ic-resources-root *::after { box-sizing: border-box; }
+  #ic-resources-root button { font: inherit; }
+  #ic-resources-root .ic-loading {
+    text-align: center; padding: 66px 22px; color: #8a7a5c;
+    font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 20px;
+  }
+  #ic-resources-root .ic-error {
+    text-align: center; padding: 44px 22px; color: #c66a4a;
+    font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 18px;
+    background: rgba(198, 106, 74, 0.06); border: 1px solid rgba(198, 106, 74, 0.2);
+    border-radius: 4px;
+  }
+
+  /* ============ CONTAINER ============ */
+  #ic-resources-root .ic-container {
+    background: rgba(35, 25, 16, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  }
+
+  /* ============ HEADER (baseline rule + live stamp) ============ */
+  #ic-resources-root .ic-header { padding: 40px 48px 0; }
+  #ic-resources-root .ic-header-row {
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+    gap: 16px; padding-bottom: 20px; border-bottom: 1px solid rgba(232, 221, 200, 0.55);
+  }
+  #ic-resources-root .ic-eyebrow {
+    font-size: 12.5px; letter-spacing: 0.3em; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 10px; font-weight: 500;
+  }
+  #ic-resources-root .ic-title {
+    font-family: 'Cormorant Garamond', serif; font-weight: 500;
+    font-size: 50px; line-height: 1.05; color: var(--cream); margin: 0;
+  }
+  #ic-resources-root .ic-subtitle {
+    margin: 10px 0 0; font-size: 16px; line-height: 1.5; color: var(--muted); max-width: 640px;
+  }
+  #ic-resources-root .ic-stamp {
+    font-size: 12.5px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #a8987a; text-align: right; line-height: 1.9;
+  }
+  #ic-resources-root .ic-stamp b { color: var(--gold-light); font-weight: 700; }
+
+  /* ============ BODY ============ */
+  #ic-resources-root .ic-body {
+    padding: 30px 48px 48px;
+    animation: ic-fadeIn 0.4s ease;
+  }
+  @keyframes ic-fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  #ic-resources-root .ic-lede {
+    font-family: 'Cormorant Garamond', serif; font-style: italic;
+    font-size: 22px; color: var(--muted); margin: 0 0 20px;
+  }
+
+  /* ============ SECTION OVERVIEW CARDS ============ */
+  #ic-resources-root .ic-sections {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+    gap: 16px;
+  }
+  #ic-resources-root .ic-section {
+    display: flex; flex-direction: column; gap: 14px;
+    width: 100%; text-align: left; cursor: pointer;
+    padding: 26px; border-radius: 4px;
+    background: rgba(0, 0, 0, 0.22);
+    border: 1px solid rgba(184, 136, 74, 0.28);
+    color: inherit;
+    transition: all 0.25s ease;
+  }
+  #ic-resources-root .ic-section:hover,
+  #ic-resources-root .ic-section:focus-visible {
+    background: rgba(184, 136, 74, 0.10);
+    border-color: rgba(212, 165, 101, 0.6);
+    transform: translateY(-2px);
+    outline: none;
+  }
+  #ic-resources-root .ic-section-top { display: flex; align-items: center; gap: 14px; }
+  #ic-resources-root .ic-section-name {
+    font-family: 'Cormorant Garamond', serif; font-size: 25px; font-weight: 600;
+    color: var(--cream); line-height: 1.1;
+  }
+  #ic-resources-root .ic-section-count {
+    font-size: 11.5px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--gold-light); margin-top: 6px;
+  }
+  #ic-resources-root .ic-section-count .ic-new-count { color: var(--new); }
+  #ic-resources-root .ic-section-desc {
+    font-size: 15.5px; line-height: 1.5; color: var(--muted); margin: 0; flex: 1;
+  }
+  #ic-resources-root .ic-section-foot {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding-top: 12px; border-top: 1px solid rgba(184, 136, 74, 0.18);
+  }
+  #ic-resources-root .ic-section-kinds { font-size: 12.5px; color: #a8987a; }
+  #ic-resources-root .ic-section-go { font-size: 14.5px; color: var(--gold-light); font-weight: 500; white-space: nowrap; }
+  #ic-resources-root .ic-section:hover .ic-section-go { color: var(--cream); }
+
+  /* ============ ICON TILE ============ */
+  #ic-resources-root .ic-icon {
+    flex-shrink: 0; width: 50px; height: 50px; border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #ead9b5 0%, #d8c298 50%, #c9b079 100%);
+    border: 1px solid rgba(140, 101, 53, 0.35);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 2px 8px rgba(0, 0, 0, 0.15);
+    color: var(--parchment-ink);
+  }
+  #ic-resources-root .ic-icon svg { width: 25px; height: 25px; }
+  #ic-resources-root .ic-icon.lg { width: 64px; height: 64px; }
+  #ic-resources-root .ic-icon.lg svg { width: 32px; height: 32px; }
+
+  /* ============ OPEN SECTION ============ */
+  #ic-resources-root .ic-back {
+    display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+    padding: 9px 16px; margin-bottom: 20px; border-radius: 3px;
+    background: transparent; border: 1px solid rgba(184, 136, 74, 0.4);
+    color: var(--muted); font-size: 14.5px; font-weight: 500;
+    transition: all 0.2s ease;
+  }
+  #ic-resources-root .ic-back:hover,
+  #ic-resources-root .ic-back:focus-visible { color: var(--cream); border-color: var(--gold-light); outline: none; }
+  #ic-resources-root .ic-banner {
+    display: flex; gap: 22px; align-items: flex-start;
+    padding: 26px; margin-bottom: 22px; border-radius: 4px;
+    border: 1px solid rgba(184, 136, 74, 0.3);
+    background: linear-gradient(135deg, rgba(184, 136, 74, 0.14), rgba(0, 0, 0, 0.15));
+  }
+  #ic-resources-root .ic-banner-body { flex: 1; min-width: 0; }
+  #ic-resources-root .ic-banner h2 {
+    font-family: 'Cormorant Garamond', serif; font-size: 36px; font-weight: 600;
+    color: var(--cream); line-height: 1.1; margin: 0 0 8px;
+  }
+  #ic-resources-root .ic-banner p { font-size: 16.5px; line-height: 1.5; color: #d8c8a8; margin: 0; }
+  #ic-resources-root .ic-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  #ic-resources-root .ic-chip {
+    font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase;
+    padding: 5px 10px; border-radius: 2px;
+    border: 1px solid rgba(212, 165, 101, 0.45); color: var(--gold-light);
+  }
+
+  /* ============ RESOURCE CARDS ============ */
+  #ic-resources-root .ic-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+    gap: 16px;
+  }
+  #ic-resources-root .ic-card {
+    background: var(--bg-card);
+    border-radius: 3px;
+    padding: 22px;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    text-decoration: none;
+    color: inherit;
+    border: 1px solid transparent;
+  }
+  #ic-resources-root .ic-card:hover {
+    background: var(--bg-card-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+    text-decoration: none;
+    color: inherit;
+  }
+  #ic-resources-root .ic-card:hover .ic-badge { transform: rotate(-1deg) scale(1.03); }
+  #ic-resources-root .ic-card:hover .ic-action { transform: translateX(3px); }
+  #ic-resources-root .ic-card-body { flex: 1; min-width: 0; }
+  #ic-resources-root .ic-card-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 21px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.22;
+    margin: 0 0 4px 0;
+  }
+  #ic-resources-root .ic-card-meta {
+    font-size: 11px;
+    color: var(--ink-soft);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  #ic-resources-root .ic-card-side {
+    flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end;
+    gap: 4px; text-align: right;
+  }
+  #ic-resources-root .ic-action {
+    font-size: 13.5px; font-weight: 600; color: var(--gold-dim);
+    white-space: nowrap; transition: transform 0.3s ease;
+  }
+  #ic-resources-root .ic-kind { font-size: 11px; color: var(--ink-soft); letter-spacing: 0.04em; white-space: nowrap; }
+  #ic-resources-root .ic-card.featured {
+    background: linear-gradient(135deg, #2a2018, #3a2e22);
+    grid-column: 1 / -1;
+    padding: 26px 24px;
+    border: 1px solid var(--rule);
+  }
+  #ic-resources-root .ic-card.featured .ic-card-title { color: var(--cream); font-size: 23px; }
+  #ic-resources-root .ic-card.featured .ic-card-meta { color: var(--gold-light); }
+  #ic-resources-root .ic-card.featured .ic-action { color: var(--gold-light); }
+  #ic-resources-root .ic-card.featured .ic-kind { color: #a8987a; }
+  #ic-resources-root .ic-card.featured .ic-badge { width: 62px; height: 62px; }
+  #ic-resources-root .ic-card.featured .ic-badge-text.monogram { font-size: 24px; }
+
+  /* ============ NEW PILL ============ */
+  #ic-resources-root .ic-new-pill {
+    display: inline-block;
+    background: linear-gradient(135deg, #d4a565, #b8884a);
+    color: #1a130c;
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    padding: 2px 8px;
+    border-radius: 2px;
+    text-transform: uppercase;
+    margin-left: 8px;
+    vertical-align: middle;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+    white-space: nowrap;
+  }
+
+  /* ============ PARCHMENT BADGE ============ */
+  #ic-resources-root .ic-badge {
+    flex-shrink: 0;
+    width: 54px;
+    height: 54px;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    background:
+      radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.35), transparent 60%),
+      radial-gradient(ellipse at 70% 80%, rgba(0, 0, 0, 0.08), transparent 50%),
+      linear-gradient(135deg, #ead9b5 0%, #d8c298 50%, #c9b079 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.4),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+      0 1px 3px rgba(0, 0, 0, 0.15),
+      0 2px 8px rgba(0, 0, 0, 0.1);
+    border: 1px solid rgba(140, 101, 53, 0.35);
+    overflow: hidden;
+  }
+  #ic-resources-root .ic-badge::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border: 1px solid rgba(140, 101, 53, 0.25);
+    border-radius: 2px;
+    pointer-events: none;
+  }
+  #ic-resources-root .ic-badge-text {
+    position: relative;
+    z-index: 2;
+    color: var(--parchment-ink);
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4), 0 -1px 0 rgba(0, 0, 0, 0.1);
+  }
+  #ic-resources-root .ic-badge-text.monogram {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 600;
+    font-size: 20px;
+    letter-spacing: 0.02em;
+  }
+  #ic-resources-root .ic-badge-text.doctype {
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+  }
+
+  #ic-resources-root .ic-empty {
+    text-align: center;
+    color: #8a7a5c;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 19px;
+    padding: 33px;
+    grid-column: 1 / -1;
+  }
+
+  /* ============ PHONES & SMALL TABLETS ============ */
+  @media (max-width: 850px) {
+    #ic-resources-root .ic-header { padding: 28px 20px 0; }
+    #ic-resources-root .ic-title { font-size: 38px; }
+    #ic-resources-root .ic-stamp { text-align: left; }
+    #ic-resources-root .ic-body { padding: 22px 18px 28px; }
+    #ic-resources-root .ic-section { padding: 20px; }
+    #ic-resources-root .ic-banner { padding: 20px; gap: 16px; }
+    #ic-resources-root .ic-banner h2 { font-size: 30px; }
+    #ic-resources-root .ic-icon.lg { width: 52px; height: 52px; }
+    #ic-resources-root .ic-card { padding: 18px; gap: 14px; }
+  }
+  @media (max-width: 480px) {
+    #ic-resources-root .ic-card { flex-wrap: wrap; }
+    #ic-resources-root .ic-card-side { flex-direction: row; align-items: baseline; gap: 10px; width: 100%; justify-content: flex-end; }
+  }
+</style>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<script>
+(function() {
+  'use strict';
+
+  // =================================================================
+  // CONFIG — points at the GitHub repo. Leave alone unless the repo moves.
+  // =================================================================
+  const GH_OWNER = 'Integrity-Cabinets';
+  const GH_REPO  = 'ic-dealer-resources';
+  const GH_BRANCH = 'main';
+  const GH_PATH  = 'resources.json';
+  const NEW_DAYS = 60;          // "New" pill hides this many days after its date
+  const HASH_KEY = 'resources'; // page address looks like #resources=install
+  // =================================================================
+
+  const DATA_URL = `https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/${GH_BRANCH}/${GH_PATH}`;
+  function getCacheBustedUrl() {
+    return `${DATA_URL}?t=${Math.floor(Date.now() / 60000)}`;
+  }
+
+  // Simple line icons (24x24, drawn with the current text colour).
+  const ICONS = {
+    book: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7M8 11h5',
+    calculator: 'M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01',
+    layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5',
+    hood: 'M9 3h6v6l5 6H4l5-6zM4 15v3h16v-3',
+    presentation: 'M3 4h18M5 4v10h14V4M12 14v4M8 21l4-3 4 3M9 10l2-2 2 2 3-3',
+    clipboard: 'M9 3h6v3H9zM7 4.5H5V21h14V4.5h-2M8 11h8M8 15h8M8 19h5',
+    wrench: 'M14.7 6.3a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3l8.7-8.7zM14.7 6.3a4 4 0 0 1 5-3l-2.5 2.5.5 2 2 .5L22 6',
+    shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
+    ruler: 'M4 4h16v16H4zM4 10h16M10 4v16',
+    folder: 'M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+    video: 'M3 6h13v12H3zM16 10l5-3v10l-5-3',
+    tag: 'M3 12V4h8l10 10-8 8zM7.5 8.5h.01'
+  };
+  // Best guess when a section has no icon set.
+  function guessIcon(tab) {
+    const s = (tab.id + ' ' + tab.label).toLowerCase();
+    const rules = [
+      ['warrant', 'shield'], ['install', 'wrench'], ['order', 'clipboard'], ['form', 'clipboard'],
+      ['templat', 'ruler'], ['catalog', 'layers'], ['pric', 'layers'], ['quote', 'calculator'],
+      ['hood', 'hood'], ['stanisci', 'hood'], ['sales', 'presentation'], ['brochure', 'presentation'],
+      ['video', 'video'], ['resource', 'book']
+    ];
+    for (const [k, v] of rules) if (s.indexOf(k) !== -1) return v;
+    return 'folder';
+  }
+  function iconSvg(name) {
+    const d = ICONS[name] || ICONS.folder;
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  }
+
+  // What a click does, by kind of resource.
+  const KINDS = {
+    pdf:   { action: 'Download', label: 'PDF',      chip: ['PDF', 'PDFs'] },
+    zip:   { action: 'Download', label: 'ZIP file', chip: ['ZIP', 'ZIPs'] },
+    file:  { action: 'Download', label: 'File',     chip: ['file', 'files'] },
+    web:   { action: 'Open',     label: 'Web page', chip: ['web tool', 'web tools'] },
+    video: { action: 'Watch',    label: 'Video',    chip: ['video', 'videos'] }
+  };
+  function kindOf(r) {
+    if (r.type && KINDS[r.type]) return r.type;
+    const url = String(r.url || '').toLowerCase();
+    const path = url.split(/[?#]/)[0];
+    if (/\.zip$/.test(path) || url.indexOf('/releases/download/') !== -1) return 'zip';
+    if (/\.pdf$/.test(path)) return 'pdf';
+    if (/youtu\.?be|vimeo\.com/.test(url)) return 'video';
+    if (/drive\.google\.com\/uc|export=download|dropbox\.com/.test(url)) return 'file';
+    return 'web';
+  }
+
+  function isNew(r) {
+    if (!r.new) return false;
+    if (r.new === true) return true;
+    const t = Date.parse(r.new);
+    if (isNaN(t)) return true;
+    return (Date.now() - t) / 86400000 <= NEW_DAYS;
+  }
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+
+  function kindSummary(items) {
+    const order = ['pdf', 'zip', 'file', 'web', 'video'];
+    const tally = {};
+    items.forEach(r => { const k = kindOf(r); tally[k] = (tally[k] || 0) + 1; });
+    return order.filter(k => tally[k]).map(k => tally[k] + ' ' + KINDS[k].chip[tally[k] === 1 ? 0 : 1]);
+  }
+
+  // ---------------- rendering ----------------
+  let DATA = null;
+  let SECTIONS = [];
+
+  function prepare(data) {
+    const tabs = data.tabs || [];
+    const resources = data.resources || [];
+    SECTIONS = tabs.map(t => {
+      const items = resources.filter(r => r.tab === t.id);
+      return {
+        id: t.id,
+        label: t.label,
+        description: t.description || '',
+        icon: ICONS[t.icon] ? t.icon : guessIcon(t),
+        items,
+        newCount: items.filter(isNew).length,
+        kinds: kindSummary(items)
+      };
+    });
+  }
+
+  function renderHeader(data) {
+    const h = data.header || {};
+    const eyebrow = h.eyebrow != null ? h.eyebrow : 'Integrity Cabinets';
+    const title = h.title != null ? h.title : 'Downloadable Resources';
+    const showStamp = h.showStamp !== false;
+    const total = (data.resources || []).length;
+    const updated = data.updated ? new Date(data.updated) : null;
+    const month = updated && !isNaN(updated)
+      ? updated.toLocaleString('en-US', { month: 'long', year: 'numeric' }) : '';
+    const stamp = showStamp ? `<div class="ic-stamp">
+        <b>${total}</b> resources · <b>${SECTIONS.length}</b> sections
+        ${month ? `<br>Updated ${escapeHtml(month)}` : ''}
+      </div>` : '';
+    return `<header class="ic-header"><div class="ic-header-row">
+      <div>
+        ${eyebrow ? `<div class="ic-eyebrow">${escapeHtml(eyebrow)}</div>` : ''}
+        <h2 class="ic-title">${escapeHtml(title)}</h2>
+        ${h.subtitle ? `<p class="ic-subtitle">${escapeHtml(h.subtitle)}</p>` : ''}
+      </div>
+      ${stamp}
+    </div></header>`;
+  }
+
+  function countLine(s) {
+    const n = s.items.length;
+    const base = n + (n === 1 ? ' resource' : ' resources');
+    return s.newCount ? `${base} · <span class="ic-new-count">${s.newCount} new</span>` : base;
+  }
+
+  function renderOverview() {
+    const cards = SECTIONS.map(s => `
+      <button type="button" class="ic-section" data-open="${escapeHtml(s.id)}">
+        <div class="ic-section-top">
+          <div class="ic-icon">${iconSvg(s.icon)}</div>
+          <div>
+            <div class="ic-section-name">${escapeHtml(s.label)}</div>
+            <div class="ic-section-count">${countLine(s)}</div>
+          </div>
+        </div>
+        ${s.description ? `<p class="ic-section-desc">${escapeHtml(s.description)}</p>` : ''}
+        <div class="ic-section-foot">
+          <span class="ic-section-kinds">${escapeHtml(s.kinds.join(' · '))}</span>
+          <span class="ic-section-go">Browse →</span>
+        </div>
+      </button>`).join('');
+    return `<p class="ic-lede">Choose a section to see what's inside.</p>
+      <div class="ic-sections">${cards}</div>`;
+  }
+
+  function renderCard(r) {
+    const featured = r.featured ? ' featured' : '';
+    const badgeType = r.badge && r.badge.type === 'doctype' ? 'doctype' : 'monogram';
+    const badgeText = (r.badge && r.badge.text) || '';
+    const url = r.url && r.url !== '#' ? r.url : '#';
+    const k = KINDS[kindOf(r)];
+    const newPill = isNew(r) ? '<span class="ic-new-pill">New</span>' : '';
+    return `<a class="ic-card${featured}" href="${escapeHtml(url)}" target="_blank" rel="noopener">
+      <div class="ic-badge"><span class="ic-badge-text ${badgeType}">${escapeHtml(badgeText)}</span></div>
+      <div class="ic-card-body">
+        <div class="ic-card-title">${escapeHtml(r.title)}${newPill}</div>
+        <div class="ic-card-meta">${escapeHtml(r.meta)}</div>
+      </div>
+      <div class="ic-card-side">
+        <span class="ic-action">${k.action} →</span>
+        <span class="ic-kind">${k.label}</span>
+      </div>
+    </a>`;
+  }
+
+  function renderSection(s) {
+    const chips = s.kinds.map(c => `<span class="ic-chip">${escapeHtml(c)}</span>`).join('');
+    const items = s.items.length
+      ? s.items.map(renderCard).join('')
+      : '<div class="ic-empty">No resources in this section yet.</div>';
+    return `<button type="button" class="ic-back" data-back>← All sections</button>
+      <div class="ic-banner">
+        <div class="ic-icon lg">${iconSvg(s.icon)}</div>
+        <div class="ic-banner-body">
+          <h2>${escapeHtml(s.label)}</h2>
+          ${s.description ? `<p>${escapeHtml(s.description)}</p>` : ''}
+          ${chips ? `<div class="ic-chips">${chips}</div>` : ''}
+        </div>
+      </div>
+      <div class="ic-grid">${items}</div>`;
+  }
+
+  // ---------------- navigation (kept in the page address) ----------------
+  function idFromHash() {
+    const m = location.hash.match(new RegExp('^#' + HASH_KEY + '=(.+)$'));
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+  let current = null;
+  function currentId() { return current; }
+  function go(id) {
+    current = id;
+    const target = id ? '#' + HASH_KEY + '=' + encodeURIComponent(id) : location.pathname + location.search;
+    try { history.pushState(null, '', target); } catch (e) { /* preview frames can't change the address */ }
+    show(true);
+  }
+  function show(scroll) {
+    const root = document.getElementById('ic-resources-root');
+    const body = root && root.querySelector('.ic-body');
+    if (!body) return;
+    const id = currentId();
+    const s = id && SECTIONS.find(x => x.id === id);
+    body.style.animation = 'none';
+    body.offsetHeight; // restart the fade
+    body.style.animation = '';
+    body.innerHTML = s ? renderSection(s) : renderOverview();
+    if (scroll && root.getBoundingClientRect().top < 0) root.scrollIntoView({ behavior: 'smooth' });
+    const focusEl = body.querySelector(s ? '.ic-back' : '.ic-section');
+    if (scroll && focusEl) focusEl.focus({ preventScroll: true });
+  }
+
+  function build(data) {
+    const root = document.getElementById('ic-resources-root');
+    if (!root) return;
+    DATA = data;
+    if (!(data.tabs || []).length) {
+      root.innerHTML = '<div class="ic-error">No sections configured yet.</div>';
+      return;
+    }
+    prepare(data);
+    root.innerHTML = `<div class="ic-container">${renderHeader(data)}<section class="ic-body"></section></div>`;
+    root.addEventListener('click', e => {
+      const open = e.target.closest('[data-open]');
+      if (open) { go(open.getAttribute('data-open')); return; }
+      if (e.target.closest('[data-back]')) go(null);
+    });
+    window.addEventListener('popstate', () => { current = idFromHash(); show(false); });
+    current = idFromHash();
+    show(false);
+  }
+
+  function showError() {
+    const root = document.getElementById('ic-resources-root');
+    if (root) root.innerHTML = '<div class="ic-error">Resources are temporarily unavailable. Please refresh the page.</div>';
+  }
+
+  function load() {
+    // The Resources Admin's Preview passes unsaved data in directly.
+    if (window.IC_RESOURCES_PREVIEW_DATA) { build(window.IC_RESOURCES_PREVIEW_DATA); return; }
+    fetch(getCacheBustedUrl(), { cache: 'no-store' })
+      .then(r => {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(build)
+      .catch(showError);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load);
+  else load();
+})();
+</script>
