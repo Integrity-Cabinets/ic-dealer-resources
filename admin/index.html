@@ -122,6 +122,10 @@
   const MAX_UPLOAD_MB = 50;
   const NEW_DAYS = 60;
   const API = `https://api.github.com/repos/${OWNER}/${REPO}/contents/`;
+  // Bottom banner (fuel surcharge, lead times, announcements) lives in its own repo.
+  const FUEL_REPO = 'ic-fuel-surcharge';
+  const FUEL_API = `https://api.github.com/repos/${OWNER}/${FUEL_REPO}/contents/`;
+  const BANNER = '__banner';
   const TOKEN_KEY = 'icAdmin.token';
   const DRAFT_KEY = 'icAdmin.draft';
   // ==========================================
@@ -153,7 +157,11 @@
   let preview = null;     // srcdoc string when the preview is open
 
   const token = () => localStorage.getItem(TOKEN_KEY) || '';
-  const isDirty = () => data && JSON.stringify(data) !== savedJson;
+  // Bottom banner files: { json, sha, saved, path } for each.
+  const banner = { ann: null, lead: null, error: '' };
+  const pieceDirty = k => !!banner[k] && JSON.stringify(banner[k].json) !== banner[k].saved;
+  const dataDirty = () => !!data && JSON.stringify(data) !== savedJson;
+  const isDirty = () => dataDirty() || pieceDirty('ann') || pieceDirty('lead');
 
   // ---------------- helpers ----------------
   function esc(s) {
@@ -244,7 +252,7 @@
     const headers = { Accept: 'application/vnd.github+json' };
     if (token()) headers.Authorization = 'Bearer ' + token();
     if (opts.body) headers['Content-Type'] = 'application/json';
-    const res = await fetch(API + path + (opts.method ? '' : `?ref=${BRANCH}&t=${Date.now()}`), {
+    const res = await fetch((opts.fuel ? FUEL_API : API) + path + (opts.method ? '' : `?ref=${BRANCH}&t=${Date.now()}`), {
       method: opts.method || 'GET', headers, body: opts.body ? JSON.stringify(opts.body) : undefined, cache: 'no-store'
     });
     if (res.status === 404 && opts.allow404) return null;
@@ -252,7 +260,7 @@
       let msg = '';
       try { msg = (await res.json()).message || ''; } catch (e) { /* ignore */ }
       const why = res.status === 401 ? 'GitHub did not accept the token (it may be expired). Open Settings and paste a new one.'
-        : res.status === 403 ? 'The token can\'t write to this repo. It needs Contents: Read and write on ic-dealer-resources.'
+        : res.status === 403 || (res.status === 404 && opts.method) ? `The token can't write to ${opts.fuel ? FUEL_REPO : REPO}. It needs Contents: Read and write on both ${REPO} and ${FUEL_REPO}.`
         : res.status === 409 ? 'Someone saved a newer version. Click Reload, then make your change again.'
         : res.status === 422 && /too large|size/i.test(msg) ? 'That file is too large for GitHub. Use a Release for files over ' + MAX_UPLOAD_MB + ' MB.'
         : `GitHub error ${res.status}${msg ? ': ' + msg : ''}`;
@@ -278,12 +286,40 @@
     } catch (e) {
       loadError = 'Could not load the live data from GitHub. ' + e.message;
     }
+    await loadBanner();
     if (data) {
       data.tabs = data.tabs || [];
       data.resources = data.resources || [];
-      if (!activeTab || !data.tabs.some(t => t.id === activeTab)) activeTab = data.tabs[0] && data.tabs[0].id;
+      if (activeTab !== BANNER && (!activeTab || !data.tabs.some(t => t.id === activeTab))) activeTab = data.tabs[0] && data.tabs[0].id;
     }
     render();
+  }
+
+  async function loadBanner() {
+    banner.error = '';
+    for (const [k, file] of [['ann', 'data/announcements.json'], ['lead', 'data/lead-times.json']]) {
+      try {
+        const f = await gh(file, { fuel: true });
+        const json = JSON.parse(textFromB64(f.content));
+        banner[k] = { json, sha: f.sha, saved: JSON.stringify(json), path: file };
+      } catch (e) {
+        banner[k] = null;
+        banner.error = 'Could not load the bottom banner from ' + FUEL_REPO + '. ' + e.message;
+      }
+    }
+    if (banner.ann) { banner.ann.json.announcements = banner.ann.json.announcements || []; banner.ann.saved = JSON.stringify(banner.ann.json); }
+    if (banner.lead) {
+      banner.lead.json.items = banner.lead.json.items || []; banner.lead.json.overrides = banner.lead.json.overrides || [];
+      banner.lead.saved = JSON.stringify(banner.lead.json);
+    }
+  }
+
+  async function saveBannerPiece(k, message) {
+    const piece = banner[k];
+    const res = await gh(piece.path, { fuel: true, method: 'PUT', body: {
+      message, content: b64FromText(JSON.stringify(piece.json, null, 2) + '\n'), sha: piece.sha, branch: BRANCH } });
+    piece.sha = res.content.sha;
+    piece.saved = JSON.stringify(piece.json);
   }
 
   async function save() {
@@ -291,6 +327,9 @@
     const app = document.getElementById('app');
     app.classList.add('busy');
     try {
+      if (pieceDirty('ann')) await saveBannerPiece('ann', 'Update announcements (from Resources Admin)');
+      if (pieceDirty('lead')) await saveBannerPiece('lead', 'Update lead times (from Resources Admin)');
+      if (!dataDirty()) { toast('Saved to GitHub. The website shows it within about five minutes.'); throw null; }
       data.updated = new Date().toISOString();
       const json = JSON.stringify(data, null, 2);
       const res = await gh(DATA_PATH, { method: 'PUT', body: {
@@ -301,7 +340,7 @@
       localStorage.removeItem(DRAFT_KEY);
       toast('Saved to GitHub. The website shows it within about a minute.');
     } catch (e) {
-      toast('Not saved. ' + e.message, true);
+      if (e) toast('Not saved. ' + e.message, true);
     }
     app.classList.remove('busy');
     render();
@@ -398,7 +437,7 @@
       <label class="f" for="tok">GitHub token</label>
       <input type="password" id="tok" value="${esc(token())}" placeholder="github_pat_…" autocomplete="off">
       <p class="hint">Make one at github.com → Settings → Developer settings → Fine-grained tokens. Resource owner: <b>Integrity-Cabinets</b>.
-      Repository: <b>ic-dealer-resources</b>. Permissions: <b>Contents: Read and write</b>. Expiration: 1 year.</p>
+      Repositories: <b>ic-dealer-resources</b> and <b>ic-fuel-surcharge</b>. Permissions: <b>Contents: Read and write</b>. Expiration: 1 year.</p>
       <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
         <button class="btn primary" data-act="save-token">Save token</button>
         <button class="btn" data-act="test-token">Test connection</button>
@@ -433,6 +472,12 @@
       <h2>Sections</h2>
       <div class="sec-list">${items || '<div class="empty">No sections yet.</div>'}</div>
       <button class="btn small" style="margin-top:12px" data-act="add-tab">+ Add section</button>
+    </div>
+    <div class="panel">
+      <h2>Bottom of the page</h2>
+      <div class="sec-list"><button class="sec-item${activeTab === BANNER ? ' on' : ''}" data-tab="${BANNER}">
+        <span class="ico">${iconSvg('tag')}</span><span class="name">Lead times &amp; announcements</span></button></div>
+      <p class="hint">The fuel surcharge updates itself every Monday.</p>
     </div>`;
   }
 
@@ -498,6 +543,78 @@
     </div>`;
   }
 
+  function renderBannerEditor() {
+    if (!banner.ann || !banner.lead) {
+      return `<div class="banner err" style="margin:0">${esc(banner.error || 'The bottom banner data is not loaded.')}</div>`;
+    }
+    const ann = banner.ann.json.announcements;
+    const lt = banner.lead.json;
+    const now = today();
+    const labels = lt.items.map(it => it.label).filter(Boolean);
+    const annRows = ann.map((a, k) => {
+      const live = (!a.showFrom || a.showFrom <= now) && (!a.showThrough || now <= a.showThrough);
+      const past = a.showThrough && a.showThrough < now;
+      return `<div class="res" data-b="ann" data-k="${k}">
+        <div class="res-top"><span class="t">${esc(a.text || 'New announcement')}</span>
+          <span class="pill ${live ? 'new' : 'kind'}">${live ? 'Showing now' : past ? 'Ended' : 'Scheduled'}</span></div>
+        <label class="f">Text</label><textarea data-f="text" rows="2">${esc(a.text)}</textarea>
+        <div class="grid2">
+          <div><label class="f">Show from</label><input type="date" data-f="showFrom" value="${esc(a.showFrom || '')}"></div>
+          <div><label class="f">Show through</label><input type="date" data-f="showThrough" value="${esc(a.showThrough || '')}"></div>
+        </div>
+        <div class="tools"><span class="sp"></span><button class="btn small danger" data-act="b-del">Delete</button></div>
+      </div>`;
+    }).join('');
+    const itemRows = lt.items.map((it, k) => `<div class="res" data-b="item" data-k="${k}">
+        <div class="grid2">
+          <div><label class="f">Name</label><input type="text" data-f="label" value="${esc(it.label)}"></div>
+          <div><label class="f">Shown as</label><select data-f="type">
+            <option value="week" ${it.type !== 'day' ? 'selected' : ''}>A production week</option>
+            <option value="day" ${it.type === 'day' ? 'selected' : ''}>A single date</option></select></div>
+          <div><label class="f">${it.type === 'day' ? 'Date' : 'Week of'} (in the starting week)</label>
+            <input type="date" data-f="${it.type === 'day' ? 'date' : 'weekOf'}" value="${esc(it.type === 'day' ? it.date : it.weekOf)}"></div>
+        </div>
+        <div class="tools"><span class="sp"></span><button class="btn small danger" data-act="b-del">Delete</button></div>
+      </div>`).join('');
+    const ovRows = lt.overrides.map((o, k) => {
+      const opts = Array.from(new Set(labels.concat(o.label ? [o.label] : []))).map(l => `<option ${l === o.label ? 'selected' : ''}>${esc(l)}</option>`).join('');
+      const unused = o.label && !labels.includes(o.label);
+      return `<div class="res" data-b="ov" data-k="${k}">
+        <div class="grid2">
+          <div><label class="f">Orders entered week of (Monday)</label><input type="date" data-f="week" value="${esc(o.week)}"></div>
+          <div><label class="f">Lead time</label><select data-f="label">${opts}</select></div>
+        </div>
+        <label class="f">Show instead</label><input type="text" data-f="value" value="${esc(o.value)}" placeholder="e.g. Week of January 4th – January 8th">
+        <label class="f">Why (for your records, not shown)</label><input type="text" data-f="why" value="${esc(o.why || '')}">
+        ${unused ? `<p class="hint" style="color:#f0c27a">"${esc(o.label)}" isn't in the lead time list above, so this change doesn't show on the page.</p>` : ''}
+        <div class="tools"><span class="sp"></span><button class="btn small danger" data-act="b-del">Delete</button></div>
+      </div>`;
+    }).join('');
+    return `<div class="panel"><div class="sec-head"><span class="ico" style="width:44px;height:44px">${iconSvg('tag')}</span>
+        <h2>Lead times &amp; announcements</h2></div>
+      <p class="hint" style="font-size:14px">These show in the band at the bottom of the resources page, next to the fuel surcharge.
+      They're saved to the ${esc(FUEL_REPO)} repo, so your token needs access to that repo too. Use Preview to check before saving.</p></div>
+
+      <div style="display:flex;gap:8px;align-items:center"><h2 style="font-size:24px;flex:1">Announcements</h2>
+        <button class="btn small primary" data-act="b-add-ann">+ Add announcement</button></div>
+      <p class="hint" style="margin-top:-8px">Up to three show at once. Ended ones can stay; they simply stop showing.</p>
+      ${annRows || '<div class="empty">No announcements.</div>'}
+
+      <div class="panel">
+        <h2>Lead times</h2>
+        <p class="hint" style="font-size:14px">Enter the dates for one starting week. Every Monday they move forward a week by themselves.
+        To reset the pattern, set the starting week to this week's Monday and enter this week's dates.</p>
+        <label class="f">Starting week (a Monday)</label><input type="date" data-lead="anchorWeek" value="${esc(lt.anchorWeek || '')}" style="max-width:240px">
+      </div>
+      ${itemRows}
+      <div><button class="btn small" data-act="b-add-item">+ Add lead time</button></div>
+
+      <div style="display:flex;gap:8px;align-items:center"><h2 style="font-size:24px;flex:1">One-week changes</h2>
+        <button class="btn small" data-act="b-add-ov">+ Add one-week change</button></div>
+      <p class="hint" style="margin-top:-8px">For holidays and shutdowns. Shows only during that week; the normal pattern resumes after.</p>
+      ${ovRows || '<div class="empty">No one-week changes.</div>'}`;
+  }
+
   function render() {
     const app = document.getElementById('app');
     if (!data) {
@@ -506,10 +623,10 @@
         ${showSettings ? renderSettings() : ''}`;
       return;
     }
-    const ti = data.tabs.findIndex(t => t.id === activeTab);
+    const ti = activeTab === BANNER ? -1 : data.tabs.findIndex(t => t.id === activeTab);
     const t = data.tabs[ti];
     const list = t ? tabResources() : [];
-    const body = t ? `${renderSectionEditor(t, ti)}
+    const body = activeTab === BANNER ? renderBannerEditor() : t ? `${renderSectionEditor(t, ti)}
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
         <h2 style="font-size:24px;flex:1">Resources in ${esc(t.label)}</h2>
         <button class="btn small" data-act="add-res">+ Add by link</button>
@@ -564,16 +681,32 @@
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const widget = await res.text();
       const json = JSON.stringify(Object.assign({}, data, { updated: new Date().toISOString() })).replace(/</g, '\\u003c');
+      const fuelJson = JSON.stringify({ lead: banner.lead && banner.lead.json, ann: banner.ann && banner.ann.json }).replace(/</g, '\\u003c');
       preview = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-        <body style="margin:0;padding:32px 16px;background:#2a1e14"><script>window.IC_RESOURCES_PREVIEW_DATA=${json};<\/script>${widget}</body></html>`;
+        <body style="margin:0;padding:32px 16px;background:#2a1e14"><script>window.IC_RESOURCES_PREVIEW_DATA=${json};window.IC_FUEL_PREVIEW_DATA=${fuelJson};<\/script>${widget}</body></html>`;
       render();
     } catch (e) { toast('Could not load the widget for preview. ' + e.message, true); }
   }
 
   // ---------------- events ----------------
+  function bannerTarget(el) {
+    const row = el.closest('[data-b]');
+    if (!row) return null;
+    const k = +row.dataset.k, kind = row.dataset.b;
+    const list = kind === 'ann' ? banner.ann.json.announcements : kind === 'item' ? banner.lead.json.items : banner.lead.json.overrides;
+    return { kind, k, list, obj: list[k] };
+  }
   document.addEventListener('input', e => {
     const el = e.target;
     if (!data) return;
+    if (el.dataset.lead) { banner.lead.json[el.dataset.lead] = el.value; return changed(false); }
+    const bt = bannerTarget(el);
+    if (bt && el.dataset.f && el.tagName !== 'SELECT' && el.type !== 'date') {
+      bt.obj[el.dataset.f] = el.value;
+      if (bt.kind === 'ann' && el.dataset.f === 'text') el.closest('.res').querySelector('.t').textContent = el.value || 'New announcement';
+      return changed(false);
+    }
+    if (bt) return;
     const card = el.closest('.res');
     if (card && el.dataset.f && el.type !== 'checkbox' && el.tagName !== 'SELECT') {
       const r = data.resources[+card.dataset.i];
@@ -603,23 +736,44 @@
   document.addEventListener('change', e => {
     const el = e.target;
     if (!data) return;
+    const bt = bannerTarget(el);
+    if (bt && el.dataset.f) {
+      if (el.value) bt.obj[el.dataset.f] = el.value; else if (el.dataset.f !== 'text' && el.dataset.f !== 'label') delete bt.obj[el.dataset.f];
+      if (bt.kind === 'item' && el.dataset.f === 'type') {
+        const d = bt.obj.weekOf || bt.obj.date || '';
+        delete bt.obj.weekOf; delete bt.obj.date;
+        bt.obj[el.value === 'day' ? 'date' : 'weekOf'] = d;
+      }
+      // Re-draw only for dropdowns. Re-drawing after a typed field loses the
+      // click that moved focus away (e.g. straight onto Save).
+      return changed(el.tagName === 'SELECT');
+    }
+    if (el.dataset.lead) return changed(false);
     const card = el.closest('.res');
     if (card) {
       const r = data.resources[+card.dataset.i];
-      if (el.dataset.f === 'url') { r.url = normalizeUrl(el.value); if (r.url !== el.value) toast('Converted the Google Drive link to a direct download link.'); return changed(true); }
+      if (el.dataset.f === 'url') {
+        r.url = normalizeUrl(el.value);
+        if (r.url !== el.value) { el.value = r.url; toast('Converted the Google Drive link to a direct download link.'); }
+        return changed(false);
+      }
       if (el.dataset.f === 'featured') { r.featured = el.checked; return changed(true); }
       if (el.dataset.f === 'type') { if (el.value) r.type = el.value; else delete r.type; return changed(true); }
       if (el.dataset.f === 'tab') { r.tab = el.value; toast('Moved to ' + (data.tabs.find(t => t.id === el.value) || {}).label + '.'); return changed(true); }
-      if (el.dataset.f === 'new') return changed(true);
+      if (el.dataset.f === 'new') return changed(false);
       if (el.dataset.badge === 'type') { r.badge = Object.assign({ text: '' }, r.badge, { type: el.value }); return changed(false); }
-      if (el.dataset.f === 'title') return changed(true);
+      if (el.dataset.f === 'title') return changed(false);
     }
     if (el.dataset.t === 'icon') {
       const t = data.tabs.find(x => x.id === activeTab);
       if (el.value) t.icon = el.value; else delete t.icon;
       return changed(true);
     }
-    if (el.dataset.t === 'label') return changed(true);
+    if (el.dataset.t === 'label') {
+      const t = data.tabs.find(x => x.id === activeTab);
+      document.querySelectorAll('.sec-item.on .name, .sec-head h2').forEach(n => { n.textContent = t.label; });
+      return changed(false);
+    }
     if (el.dataset.h === 'showStamp') {
       data.header = Object.assign({}, data.header, { showStamp: el.checked });
       return changed(false);
@@ -657,10 +811,17 @@
         const msg = document.getElementById('tokmsg');
         msg.textContent = 'Checking…';
         try {
-          const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}`, { headers: { Authorization: 'Bearer ' + v, Accept: 'application/vnd.github+json' } });
-          const j = await res.json();
-          msg.textContent = !res.ok ? `Not accepted (${res.status}). Check the token was copied completely and hasn't expired.`
-            : j.permissions && j.permissions.push ? 'Works. This token can save and upload.' : 'The token works but can only read. Set Contents to "Read and write".';
+          const check = async repo => {
+            const res = await fetch(`https://api.github.com/repos/${OWNER}/${repo}`, { headers: { Authorization: 'Bearer ' + v, Accept: 'application/vnd.github+json' } });
+            if (res.status === 401) return 'bad';
+            const j = await res.json().catch(() => ({}));
+            return res.ok && j.permissions && j.permissions.push ? 'ok' : 'read';
+          };
+          const [a, b] = await Promise.all([check(REPO), check(FUEL_REPO)]);
+          msg.textContent = a === 'bad' ? 'Not accepted. Check the token was copied completely and hasn\'t expired.'
+            : a === 'ok' && b === 'ok' ? 'Works. This token can save resources, uploads, lead times and announcements.'
+            : a === 'ok' ? `Works for resources and uploads. To edit lead times and announcements, add ${FUEL_REPO} to the token's repositories (Contents: Read and write).`
+            : 'The token can only read. Set Contents to "Read and write".';
         } catch (err) { msg.textContent = 'Could not reach GitHub: ' + err.message; }
         return;
       }
@@ -711,6 +872,21 @@
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1000);
         return;
+      }
+      case 'b-add-ann':
+        banner.ann.json.announcements.push({ text: '', showFrom: today(), showThrough: '' });
+        return changed(true);
+      case 'b-add-item':
+        banner.lead.json.items.push({ label: '', type: 'week', weekOf: '' });
+        return changed(true);
+      case 'b-add-ov':
+        banner.lead.json.overrides.push({ week: '', label: (banner.lead.json.items[0] || {}).label || '', value: '', why: '' });
+        return changed(true);
+      case 'b-del': {
+        const bt = bannerTarget(btn);
+        if (!confirm('Delete this ' + (bt.kind === 'ann' ? 'announcement' : bt.kind === 'item' ? 'lead time' : 'one-week change') + '?')) return;
+        bt.list.splice(bt.k, 1);
+        return changed(true);
       }
       case 'new-today': data.resources[i].new = today(); return changed(true);
       case 'clear-new': delete data.resources[i].new; return changed(true);

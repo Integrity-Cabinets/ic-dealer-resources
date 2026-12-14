@@ -15,6 +15,9 @@
        resource count, "new" count and the kinds of files inside.
     3. Clicking a section opens it: banner with the description and file
        kinds, then the resource cards. "All sections" goes back.
+    4. Bottom band: this week's fuel surcharge, current lead times and any
+       announcements, read from the ic-fuel-surcharge repo (that repo
+       updates the surcharge itself every week).
   The open section is kept in the page address (#resources=<id>), so the
   browser Back button works and a section can be linked to directly.
 
@@ -332,6 +335,46 @@
     letter-spacing: 0.12em;
   }
 
+
+  /* ============ FUEL SURCHARGE / LEAD TIMES / ANNOUNCEMENTS ============ */
+  #ic-resources-root .ic-fuel {
+    display: grid; grid-template-columns: minmax(280px, 0.9fr) 2fr; gap: 0 36px;
+    margin: 0 48px 44px; padding: 26px 30px 20px;
+    background: rgba(0, 0, 0, 0.28); border: 1px solid var(--rule); border-left: 3px solid var(--gold);
+    border-radius: 4px; color: var(--cream);
+  }
+  #ic-resources-root .ic-fuel [hidden] { display: none !important; }
+  #ic-resources-root .ic-fuel :where(p, h3, dl, dt, dd) { margin: 0; padding: 0; }
+  #ic-resources-root .ic-fuel-label {
+    font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-light);
+  }
+  #ic-resources-root .ic-fuel-label span { color: #a8987a; letter-spacing: 0.04em; text-transform: none; font-weight: 400; }
+  #ic-resources-root .ic-fuel-ann { grid-column: 1 / -1; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid rgba(243, 233, 214, 0.15); }
+  #ic-resources-root .ic-fuel-ann p { font-family: 'Cormorant Garamond', serif; font-size: 21px; line-height: 1.35; color: #fff8ea; margin-top: 6px; }
+  #ic-resources-root .ic-fuel-value { font-family: 'Cormorant Garamond', serif; font-size: 58px; font-weight: 600; line-height: 1.05; color: #fff8ea; margin-top: 6px; }
+  #ic-resources-root .ic-fuel-value.small { font-size: 23px; line-height: 1.3; margin-top: 8px; }
+  #ic-resources-root .ic-fuel-dates { font-family: 'Cormorant Garamond', serif; font-size: 21px; color: var(--cream); }
+  #ic-resources-root .ic-fuel-flag {
+    display: inline-block; margin-top: 10px; padding: 4px 9px; border: 1px solid var(--gold-light);
+    font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: #ffe2b8;
+  }
+  #ic-resources-root .ic-fuel-lead { border-left: 1px solid var(--rule); padding-left: 36px; }
+  #ic-resources-root .ic-fuel-lead dl { margin-top: 8px; }
+  #ic-resources-root .ic-fuel-lead dl div {
+    display: grid; grid-template-columns: 12em 1fr; gap: 12px; padding: 7px 0; border-bottom: 1px solid rgba(243, 233, 214, 0.12);
+  }
+  #ic-resources-root .ic-fuel-lead dl div:last-child { border-bottom: 0; }
+  #ic-resources-root .ic-fuel-lead dt { font-family: 'Cormorant Garamond', serif; font-size: 20px; color: var(--muted); }
+  #ic-resources-root .ic-fuel-lead dd { font-family: 'Cormorant Garamond', serif; font-size: 21px; font-weight: 600; color: #fff8ea; }
+  #ic-resources-root .ic-fuel-note { font-family: 'Cormorant Garamond', serif; font-size: 20px; margin-top: 8px; }
+  #ic-resources-root .ic-fuel-foot {
+    grid-column: 1 / -1; margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(243, 233, 214, 0.15);
+    font-size: 12.5px; line-height: 1.6; color: #a8987a;
+  }
+  #ic-resources-root .ic-fuel-foot a { color: var(--gold-light); text-decoration: underline; }
+  #ic-resources-root .ic-fuel-foot a:hover { color: #fff8ea; }
+  #ic-resources-root .ic-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
   #ic-resources-root .ic-empty {
     text-align: center;
     color: #8a7a5c;
@@ -353,6 +396,10 @@
     #ic-resources-root .ic-banner h2 { font-size: 30px; }
     #ic-resources-root .ic-icon.lg { width: 52px; height: 52px; }
     #ic-resources-root .ic-card { padding: 18px; gap: 14px; }
+    #ic-resources-root .ic-fuel { grid-template-columns: 1fr; margin: 0 18px 28px; padding: 20px 20px 16px; }
+    #ic-resources-root .ic-fuel-lead { border-left: 0; padding-left: 0; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rule); }
+    #ic-resources-root .ic-fuel-lead dl div { grid-template-columns: 1fr; gap: 0; }
+    #ic-resources-root .ic-fuel-value { font-size: 50px; }
   }
   @media (max-width: 480px) {
     #ic-resources-root .ic-card { flex-wrap: wrap; }
@@ -377,6 +424,12 @@
   const GH_PATH  = 'resources.json';
   const NEW_DAYS = 60;          // "New" pill hides this many days after its date
   const HASH_KEY = 'resources'; // page address looks like #resources=install
+  // Fuel surcharge, lead times and announcements (bottom band). Set FUEL_ON
+  // to false to hide the band.
+  const FUEL_ON = true;
+  const FUEL_DATA_URL = 'https://raw.githubusercontent.com/Integrity-Cabinets/ic-fuel-surcharge/main/data/';
+  const FUEL_PHONE = '256-354-1431';
+  const FUEL_REFRESH_MINUTES = 15;
   // =================================================================
 
   const DATA_URL = `https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/${GH_BRANCH}/${GH_PATH}`;
@@ -591,6 +644,201 @@
     if (scroll && focusEl) focusEl.focus({ preventScroll: true });
   }
 
+  // =================================================================
+  // FUEL SURCHARGE · LEAD TIMES · ANNOUNCEMENTS (bottom band)
+  // Same rules as the ic-fuel-surcharge repo's banner: the rate is read
+  // from data saved there each week, never calculated here.
+  // =================================================================
+  const FUEL_MARKUP = `
+    <section class="ic-fuel" aria-labelledby="ic-fuel-title">
+      <div class="ic-fuel-ann" data-fuel="ann" hidden></div>
+      <div>
+        <h3 id="ic-fuel-title" class="ic-fuel-label">Current Fuel Surcharge</h3>
+        <p class="ic-fuel-value" data-fuel="value" role="status" aria-live="polite">Loading…</p>
+        <p class="ic-fuel-dates" data-fuel="dates"></p>
+        <p class="ic-fuel-flag" data-fuel="flag" hidden></p>
+      </div>
+      <div class="ic-fuel-lead" data-fuel="lead" hidden>
+        <h3 class="ic-fuel-label">Current Lead Times <span data-fuel="asof"></span></h3>
+        <dl data-fuel="list"></dl>
+      </div>
+      <p class="ic-fuel-foot" data-fuel="foot" hidden>
+        <span data-fuel="basis"></span>
+        Updated every Monday from the most recent U.S. diesel average the EIA published before that Monday. Applies to orders placed during the week shown.
+        <a href="https://www.eia.gov/petroleum/gasdiesel/" target="_blank" rel="noopener">EIA Gasoline and Diesel Fuel Update<span class="ic-sr"> (opens in a new tab)</span></a>
+      </p>
+    </section>`;
+
+  const Fuel = (function () {
+    const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const state = { records: null, lead: null, ann: null };
+    let box = null, switchTimer = null;
+    const $ = name => box.querySelector('[data-fuel="' + name + '"]');
+    const preview = () => window.IC_FUEL_PREVIEW_DATA || null; // set only by the admin's Preview
+
+    function parts(d) { const p = String(d).split('-'); return { y: +p[0], m: +p[1], d: +p[2] }; }
+    function longDate(d) { const p = parts(d); return MONTHS[p.m - 1] + ' ' + p.d + ', ' + p.y; }
+    function range(a, b) {
+      const s = parts(a), e = parts(b);
+      if (s.y !== e.y) return longDate(a) + ' – ' + longDate(b);
+      if (s.m !== e.m) return MONTHS[s.m - 1] + ' ' + s.d + ' – ' + MONTHS[e.m - 1] + ' ' + e.d + ', ' + e.y;
+      return MONTHS[s.m - 1] + ' ' + s.d + ' – ' + e.d + ', ' + e.y;
+    }
+    function validRecord(r) {
+      return r && /^\d{4}-\d{2}-\d{2}$/.test(r.weekStart) && /^\d{4}-\d{2}-\d{2}$/.test(r.displayEnd) &&
+        /^\d{1,2}\.\d{2}$/.test(r.surchargePercent) && !isNaN(Date.parse(r.effectiveStart)) && !isNaN(Date.parse(r.effectiveEnd));
+    }
+    function todayCentral(now) {
+      try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now); }
+      catch (e) { return new Date(now).toISOString().slice(0, 10); }
+    }
+    function daysBetween(a, b) { return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000); }
+    function addDays(d, n) { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+    function isDate(d) { return /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(Date.parse(d + 'T00:00:00Z')); }
+    function mondayOf(d) { return addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7)); }
+    function ordinal(d) {
+      const p = parts(d), n = p.d, suffix = (n % 100 >= 11 && n % 100 <= 13) ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+      return MONTHS[p.m - 1] + ' ' + n + suffix;
+    }
+    function hide(el, on) { el.hidden = !on; }
+
+    // Lead times roll forward 7 days every Monday from the dates saved for anchorWeek.
+    function leadRows(lt, thisMonday) {
+      if (!lt || !isDate(lt.anchorWeek) || !Array.isArray(lt.items) || lt.items.length === 0) return null;
+      let weeks = Math.round(daysBetween(mondayOf(lt.anchorWeek), thisMonday) / 7);
+      if (weeks < 0) weeks = 0;
+      const rows = [];
+      for (const it of lt.items) {
+        let text = null;
+        if (!it || !it.label) return null;
+        (lt.overrides || []).forEach(o => { if (o && o.week === thisMonday && o.label === it.label && o.value) text = String(o.value); });
+        if (text === null) {
+          if (it.type === 'day' && isDate(it.date)) text = ordinal(addDays(it.date, weeks * 7));
+          else if (it.type === 'week' && isDate(it.weekOf)) {
+            const start = addDays(mondayOf(it.weekOf), weeks * 7);
+            text = 'Week of ' + ordinal(start) + ' – ' + ordinal(addDays(start, 4));
+          } else return null;
+        }
+        rows.push([String(it.label), text]);
+      }
+      return rows;
+    }
+
+    function render() {
+      if (!box) return;
+      const now = new Date();
+      const value = $('value'), dates = $('dates'), flag = $('flag'), foot = $('foot');
+      const good = (state.records || []).filter(validRecord);
+      let current = null, lastPast = null;
+      good.forEach(r => {
+        const start = Date.parse(r.effectiveStart), end = Date.parse(r.effectiveEnd);
+        if (start <= now && now < end) current = r;
+        else if (end <= now && (!lastPast || r.weekStart > lastPast.weekStart)) lastPast = r;
+      });
+      const shown = current || lastPast;
+      if (!shown) {
+        value.textContent = state.records === null ? 'Loading…' : 'Fuel surcharge unavailable — contact Integrity Cabinets.';
+        value.className = 'ic-fuel-value small';
+        dates.textContent = state.records === null ? '' : FUEL_PHONE;
+        hide(flag, false); hide(foot, false);
+      } else {
+        value.textContent = shown.surchargePercent + '%';
+        value.className = 'ic-fuel-value';
+        dates.textContent = (current ? 'Effective ' : 'Was effective ') + range(shown.weekStart, shown.displayEnd);
+        const flags = current ? [] : ['This week’s rate is pending — contact Customer Service, ' + FUEL_PHONE];
+        flag.textContent = flags.join(' · ');
+        hide(flag, flags.length > 0);
+        const b = shown.benchmark;
+        $('basis').textContent = b && b.priceDollarsPerGallon
+          ? 'Based on the EIA U.S. on-highway diesel average of $' + b.priceDollarsPerGallon + ' per gallon for the week of ' + longDate(b.observationDate) + '. '
+          : 'Rate set by Integrity Cabinets for this week. ';
+        hide(foot, true);
+      }
+      renderLead(now);
+      renderAnnouncements(now);
+      clearTimeout(switchTimer);
+      if (current && !preview()) {
+        // Switch to the new week at the cutoff even if the page was left open.
+        const wait = Date.parse(current.effectiveEnd) - Date.now() + 1000;
+        switchTimer = setTimeout(() => { render(); load(); }, Math.min(Math.max(wait, 1000), 2147000000));
+      }
+    }
+
+    function renderLead(now) {
+      const lead = $('lead'), list = $('list'), asof = $('asof');
+      list.textContent = '';
+      const old = lead.querySelector('.ic-fuel-note'); if (old) old.remove();
+      if (state.lead === null) { hide(lead, false); return; }
+      const thisMonday = mondayOf(todayCentral(now));
+      const rows = leadRows(state.lead, thisMonday);
+      hide(lead, true);
+      if (!rows) {
+        asof.textContent = '';
+        const note = document.createElement('p');
+        note.className = 'ic-fuel-note';
+        note.textContent = 'Please contact Customer Service for current lead times: ' + FUEL_PHONE + '.';
+        lead.appendChild(note);
+        return;
+      }
+      asof.textContent = '· week of ' + longDate(thisMonday);
+      rows.forEach(r => {
+        const row = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+        dt.textContent = r[0]; dd.textContent = r[1];
+        row.appendChild(dt); row.appendChild(dd); list.appendChild(row);
+      });
+    }
+
+    function renderAnnouncements(now) {
+      const ann = $('ann'), today = todayCentral(now);
+      ann.textContent = '';
+      const active = ((state.ann && state.ann.announcements) || []).filter(a =>
+        a && typeof a.text === 'string' && a.text.trim() &&
+        (!a.showFrom || (isDate(a.showFrom) && a.showFrom <= today)) &&
+        (!a.showThrough || (isDate(a.showThrough) && today <= a.showThrough))
+      ).slice(0, 3);
+      if (active.length) {
+        const h = document.createElement('h3'); h.className = 'ic-fuel-label';
+        h.textContent = active.length > 1 ? 'Announcements' : 'Announcement';
+        ann.appendChild(h);
+        active.forEach(a => { const p = document.createElement('p'); p.textContent = a.text.trim(); ann.appendChild(p); });
+      }
+      hide(ann, active.length > 0);
+    }
+
+    function getJson(name) {
+      return fetch(FUEL_DATA_URL + name + '?t=' + Math.floor(Date.now() / 300000), { cache: 'no-store' })
+        .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); });
+    }
+
+    function load() {
+      const pv = preview();
+      // Records always come from the live file; the admin preview may pass
+      // unsaved lead times and announcements.
+      getJson('fuel-surcharge.json')
+        .then(d => { if (d && Array.isArray(d.records)) state.records = d.records; else if (state.records === null) state.records = []; })
+        .catch(() => { if (state.records === null) state.records = []; })
+        .then(render);
+      if (pv && pv.lead) { state.lead = pv.lead; } else {
+        getJson('lead-times.json').then(d => { state.lead = d; }).catch(() => { if (state.lead === null) state.lead = false; }).then(render);
+      }
+      if (pv && pv.ann) { state.ann = pv.ann; } else {
+        getJson('announcements.json').then(d => { state.ann = d; }).catch(() => {}).then(render);
+      }
+      render();
+    }
+
+    function start(root) {
+      box = root.querySelector('.ic-fuel');
+      if (!box) return;
+      load();
+      if (!preview()) {
+        setInterval(load, FUEL_REFRESH_MINUTES * 60000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+      }
+    }
+    return { start };
+  })();
+
   function build(data) {
     const root = document.getElementById('ic-resources-root');
     if (!root) return;
@@ -600,7 +848,7 @@
       return;
     }
     prepare(data);
-    root.innerHTML = `<div class="ic-container">${renderHeader(data)}<section class="ic-body"></section></div>`;
+    root.innerHTML = `<div class="ic-container">${renderHeader(data)}<section class="ic-body"></section>${FUEL_ON ? FUEL_MARKUP : ''}</div>`;
     root.addEventListener('click', e => {
       const open = e.target.closest('[data-open]');
       if (open) { go(open.getAttribute('data-open')); return; }
@@ -609,6 +857,7 @@
     window.addEventListener('popstate', () => { current = idFromHash(); show(false); });
     current = idFromHash();
     show(false);
+    if (FUEL_ON) Fuel.start(root);
   }
 
   function showError() {

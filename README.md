@@ -6,6 +6,7 @@ Data and code for the Dealer Resources section of the Integrity Cabinets website
 - `widget/ic-resources-widget.html`: paste the whole file into the Squarespace Code Block. Only needed again when the widget's look or behaviour changes, not for content edits.
 - `admin/index.html`: the Resources Admin, at https://integrity-cabinets.github.io/ic-dealer-resources/admin/ once GitHub Pages is on. It always opens what's live, so it works the same on any computer. The only per-computer step is pasting a GitHub token in Settings.
 - `files/`: downloads uploaded through the admin's **Upload file** button. They're served at `https://integrity-cabinets.github.io/ic-dealer-resources/files/<name>`. Keep each file under 50 MB; bigger files go on a Release.
+- The band at the bottom of the page (this week's fuel surcharge, lead times and announcements) reads its data from the [ic-fuel-surcharge](https://github.com/Integrity-Cabinets/ic-fuel-surcharge) repo. The surcharge updates itself every week there. Lead times and announcements can be edited in the admin under **Bottom of the page**. To hide the band, set `FUEL_ON` to `false` in the widget.
 - 2020 Design catalog ZIPs are published as GitHub Releases (tag = catalog version code).
 
 ## Section fields (`tabs`)
@@ -34,5 +35,5 @@ Repo → **Settings** → **Pages** → Source: **Deploy from a branch** → Bra
 ## Token for the admin
 
 github.com → your picture → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token.
-Resource owner: **Integrity-Cabinets**. Repository access: only **ic-dealer-resources**. Permissions: **Contents: Read and write**. Expiration: 1 year.
+Resource owner: **Integrity-Cabinets**. Repository access: **ic-dealer-resources** and **ic-fuel-surcharge** (the second is only needed for editing lead times and announcements). Permissions: **Contents: Read and write**. Expiration: 1 year.
 Paste it in the admin under Settings. It stays in that browser only.
