@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>IC Resources Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--
+  IC RESOURCES ADMIN
+  Edits resources.json in Integrity-Cabinets/ic-dealer-resources and uploads
+  files into the repo's files/ folder (served by GitHub Pages).
+  Hosted at https://integrity-cabinets.github.io/ic-dealer-resources/admin/
+  The only per-computer setup is pasting a GitHub token in Settings.
+-->
+<style>
+  :root {
+    --bg: #1c140d; --panel: #261b12; --panel-2: #2f2218; --line: rgba(184,136,74,.28);
+    --gold: #b8884a; --gold-light: #d4a565; --cream: #f0e2c4; --text: #e8ddc8; --muted: #b3a184;
+    --danger: #e07a5f; --ok: #8fbf7f; --input: #15100b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 Inter, system-ui, sans-serif; }
+  h1, h2, h3 { font-family: 'Cormorant Garamond', serif; font-weight: 600; color: var(--cream); margin: 0; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  a { color: var(--gold-light); }
+
+  .top { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+    justify-content: space-between; padding: 14px 24px; background: #120d08; border-bottom: 1px solid var(--line); }
+  .top h1 { font-size: 26px; }
+  .status { font-size: 13px; color: var(--muted); }
+  .status.dirty { color: #f0c27a; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .btn { padding: 9px 15px; border-radius: 4px; border: 1px solid var(--line); background: transparent; color: var(--text); font-weight: 500; font-size: 14px; }
+  .btn:hover { border-color: var(--gold-light); color: var(--cream); }
+  .btn.primary { background: var(--gold); border-color: var(--gold); color: #1a130c; font-weight: 600; }
+  .btn.primary:hover { background: var(--gold-light); }
+  .btn.primary:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.small { padding: 5px 10px; font-size: 13px; }
+  .btn.danger { color: var(--danger); border-color: rgba(224,122,95,.4); }
+  .btn.icon { padding: 5px 9px; min-width: 32px; }
+
+  .banner { margin: 16px 24px 0; padding: 12px 16px; border-radius: 4px; border: 1px solid rgba(240,194,122,.45); background: rgba(240,194,122,.08); font-size: 14px; }
+  .banner.err { border-color: rgba(224,122,95,.5); background: rgba(224,122,95,.08); }
+
+  .layout { display: flex; flex-wrap: wrap; gap: 20px; padding: 20px 24px 60px; align-items: flex-start; }
+  .side { flex: 1 1 300px; max-width: 380px; display: flex; flex-direction: column; gap: 20px; }
+  .main { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 18px; }
+  .panel h2 { font-size: 22px; margin-bottom: 12px; }
+  .hint { font-size: 12.5px; color: var(--muted); margin: 4px 0 0; }
+
+  label.f { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 10px 0 4px; }
+  input[type=text], input[type=url], input[type=date], input[type=password], select, textarea {
+    width: 100%; padding: 8px 10px; border-radius: 4px; border: 1px solid var(--line); background: var(--input); color: var(--text); }
+  textarea { resize: vertical; min-height: 60px; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--gold-light); }
+  .check { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; margin-top: 10px; }
+
+  .sec-list { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+  .sec-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0; border-bottom: 1px solid rgba(184,136,74,.12);
+    background: transparent; text-align: left; width: 100%; color: var(--muted); }
+  .sec-item:last-child { border-bottom: 0; }
+  .sec-item:hover { background: rgba(184,136,74,.06); color: var(--text); }
+  .sec-item.on { background: rgba(184,136,74,.16); color: var(--gold-light); box-shadow: inset 3px 0 0 var(--gold); }
+  .sec-item .name { flex: 1; font-family: 'Cormorant Garamond', serif; font-size: 18px; font-weight: 600; }
+  .sec-item .n { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: rgba(184,136,74,.18); color: var(--gold-light); }
+  .ico { width: 30px; height: 30px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    background: linear-gradient(135deg,#ead9b5,#c9b079); color: #4a3a26; }
+  .ico svg { width: 17px; height: 17px; }
+
+  .sec-head { display: flex; gap: 14px; align-items: center; }
+  .sec-head h2 { margin: 0; flex: 1; font-size: 28px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 0 16px; }
+
+  .res { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; }
+  .res.feat { border-color: rgba(212,165,101,.6); }
+  .res-top { display: flex; gap: 10px; align-items: center; }
+  .res-top .t { flex: 1; min-width: 0; font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 600; color: var(--cream);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill { font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; padding: 2px 7px; border-radius: 2px; }
+  .pill.new { background: var(--gold-light); color: #1a130c; }
+  .pill.feat { border: 1px solid var(--gold-light); color: var(--gold-light); }
+  .pill.kind { border: 1px solid var(--line); color: var(--muted); }
+  .url-row { display: flex; gap: 8px; }
+  .url-row input { flex: 1; min-width: 0; }
+  .tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(184,136,74,.15); }
+  .tools .sp { flex: 1; }
+  .empty { padding: 26px; text-align: center; color: var(--muted); font-style: italic; border: 1px dashed var(--line); border-radius: 6px; }
+  .drop { border: 1px dashed var(--gold); border-radius: 6px; padding: 18px; text-align: center; color: var(--muted); font-size: 14px; }
+  .drop.over { background: rgba(184,136,74,.12); color: var(--cream); }
+
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: flex; align-items: center; justify-content: center; z-index: 20; padding: 20px; }
+  .modal .box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 22px; width: 100%; max-width: 560px; max-height: 90vh; overflow: auto; }
+  .modal .box.wide { max-width: 1400px; height: 90vh; display: flex; flex-direction: column; }
+  .modal iframe { flex: 1; width: 100%; border: 0; border-radius: 4px; background: #2a1e14; margin-top: 12px; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 30; padding: 11px 18px; border-radius: 4px;
+    background: #120d08; border: 1px solid var(--gold); color: var(--cream); font-size: 14px; max-width: 90vw; }
+  .toast.err { border-color: var(--danger); }
+  .busy { opacity: .6; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="app"><p style="padding:40px;text-align:center;color:#b3a184">Loading from GitHub…</p></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ================= CONFIG =================
+  const OWNER = 'Integrity-Cabinets';
+  const REPO = 'ic-dealer-resources';
+  const BRANCH = 'main';
+  const DATA_PATH = 'resources.json';
+  const FILES_DIR = 'files';
+  const WIDGET_PATH = 'widget/ic-resources-widget.html';
+  const PAGES_BASE = 'https://integrity-cabinets.github.io/ic-dealer-resources';
+  const MAX_UPLOAD_MB = 50;
+  const NEW_DAYS = 60;
+  const API = `https://api.github.com/repos/${OWNER}/${REPO}/contents/`;
+  const TOKEN_KEY = 'icAdmin.token';
+  const DRAFT_KEY = 'icAdmin.draft';
+  // ==========================================
+
+  const ICONS = {
+    book: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7M8 11h5',
+    calculator: 'M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01',
+    layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5',
+    hood: 'M9 3h6v6l5 6H4l5-6zM4 15v3h16v-3',
+    presentation: 'M3 4h18M5 4v10h14V4M12 14v4M8 21l4-3 4 3M9 10l2-2 2 2 3-3',
+    clipboard: 'M9 3h6v3H9zM7 4.5H5V21h14V4.5h-2M8 11h8M8 15h8M8 19h5',
+    wrench: 'M14.7 6.3a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3l8.7-8.7zM14.7 6.3a4 4 0 0 1 5-3l-2.5 2.5.5 2 2 .5L22 6',
+    shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
+    ruler: 'M4 4h16v16H4zM4 10h16M10 4v16',
+    folder: 'M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+    video: 'M3 6h13v12H3zM16 10l5-3v10l-5-3',
+    tag: 'M3 12V4h8l10 10-8 8zM7.5 8.5h.01'
+  };
+  const TYPES = [['', 'Auto (from link)'], ['pdf', 'PDF'], ['zip', 'ZIP file'], ['file', 'Other file'], ['web', 'Web page / tool'], ['video', 'Video']];
+  const KIND_LABEL = { pdf: 'PDF', zip: 'ZIP', file: 'File', web: 'Web', video: 'Video' };
+
+  // ---------------- state ----------------
+  let data = null;        // the working copy of resources.json
+  let sha = null;         // GitHub's version id of resources.json we loaded
+  let savedJson = '';     // last saved/loaded JSON, to detect changes
+  let activeTab = null;
+  let loadError = '';
+  let showSettings = false;
+  let preview = null;     // srcdoc string when the preview is open
+
+  const token = () => localStorage.getItem(TOKEN_KEY) || '';
+  const isDirty = () => data && JSON.stringify(data) !== savedJson;
+
+  // ---------------- helpers ----------------
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function iconSvg(name) {
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[name] || ICONS.folder}"/></svg>`;
+  }
+  function slug(s) {
+    return String(s).toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'section';
+  }
+  function safeFileName(name) {
+    const dot = name.lastIndexOf('.');
+    const base = dot > 0 ? name.slice(0, dot) : name;
+    const ext = dot > 0 ? name.slice(dot + 1).toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+    const clean = base.normalize('NFKD').replace(/[^\w\s.-]/g, '').trim().replace(/[\s_]+/g, '-').replace(/-+/g, '-') || 'file';
+    return ext ? `${clean}.${ext}` : clean;
+  }
+  function titleFromFile(name) {
+    return name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function today() { return new Date().toISOString().slice(0, 10); }
+  function isNewActive(r) {
+    if (!r.new) return false;
+    const t = Date.parse(r.new);
+    return isNaN(t) || (Date.now() - t) / 86400000 <= NEW_DAYS;
+  }
+  // Turn a Google Drive "share" link into a direct download link.
+  function normalizeUrl(u) {
+    u = String(u || '').trim();
+    let m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/) || u.match(/drive\.google\.com\/open\?id=([\w-]+)/);
+    if (m) return `https://drive.google.com/uc?export=download&id=${m[1]}`;
+    return u;
+  }
+  function kindOf(r) {
+    if (r.type && KIND_LABEL[r.type]) return r.type;
+    const url = String(r.url || '').toLowerCase(), path = url.split(/[?#]/)[0];
+    if (/\.zip$/.test(path) || url.includes('/releases/download/')) return 'zip';
+    if (/\.pdf$/.test(path)) return 'pdf';
+    if (/youtu\.?be|vimeo\.com/.test(url)) return 'video';
+    if (/drive\.google\.com\/uc|export=download|dropbox\.com/.test(url)) return 'file';
+    return 'web';
+  }
+  function typeFromName(name) {
+    const ext = (name.split('.').pop() || '').toLowerCase();
+    if (ext === 'pdf') return 'pdf';
+    if (ext === 'zip') return 'zip';
+    if (['mp4', 'mov', 'webm'].includes(ext)) return 'video';
+    return 'file';
+  }
+  function b64FromText(text) {
+    const bytes = new TextEncoder().encode(text);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+  function textFromB64(b64) {
+    const bin = atob(b64.replace(/\s/g, ''));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function b64FromFile(file) {
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result).split(',')[1] || '');
+      fr.onerror = () => reject(new Error('Could not read the file.'));
+      fr.readAsDataURL(file);
+    });
+  }
+  function toast(msg, err) {
+    document.querySelectorAll('.toast').forEach(t => t.remove());
+    const t = document.createElement('div');
+    t.className = 'toast' + (err ? ' err' : '');
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), err ? 9000 : 4500);
+  }
+  function saveDraft() {
+    if (isDirty()) localStorage.setItem(DRAFT_KEY, JSON.stringify({ sha, data }));
+    else localStorage.removeItem(DRAFT_KEY);
+  }
+
+  // ---------------- GitHub ----------------
+  async function gh(path, opts) {
+    opts = opts || {};
+    const headers = { Accept: 'application/vnd.github+json' };
+    if (token()) headers.Authorization = 'Bearer ' + token();
+    if (opts.body) headers['Content-Type'] = 'application/json';
+    const res = await fetch(API + path + (opts.method ? '' : `?ref=${BRANCH}&t=${Date.now()}`), {
+      method: opts.method || 'GET', headers, body: opts.body ? JSON.stringify(opts.body) : undefined, cache: 'no-store'
+    });
+    if (res.status === 404 && opts.allow404) return null;
+    if (!res.ok) {
+      let msg = '';
+      try { msg = (await res.json()).message || ''; } catch (e) { /* ignore */ }
+      const why = res.status === 401 ? 'GitHub did not accept the token (it may be expired). Open Settings and paste a new one.'
+        : res.status === 403 ? 'The token can\'t write to this repo. It needs Contents: Read and write on ic-dealer-resources.'
+        : res.status === 409 ? 'Someone saved a newer version. Click Reload, then make your change again.'
+        : res.status === 422 && /too large|size/i.test(msg) ? 'That file is too large for GitHub. Use a Release for files over ' + MAX_UPLOAD_MB + ' MB.'
+        : `GitHub error ${res.status}${msg ? ': ' + msg : ''}`;
+      throw new Error(why);
+    }
+    return res.json();
+  }
+
+  async function load(askDraft) {
+    loadError = '';
+    try {
+      const file = await gh(DATA_PATH);
+      const remote = JSON.parse(textFromB64(file.content));
+      sha = file.sha;
+      data = remote;
+      savedJson = JSON.stringify(remote);
+      const draft = askDraft && JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+      if (draft && draft.data && JSON.stringify(draft.data) !== savedJson) {
+        if (draft.sha === sha && confirm('You have unsaved changes from last time on this computer. Restore them?')) data = draft.data;
+        else if (draft.sha !== sha) toast('An older unsaved draft was discarded because the live data changed since.');
+      }
+      localStorage.removeItem(DRAFT_KEY);
+    } catch (e) {
+      loadError = 'Could not load the live data from GitHub. ' + e.message;
+    }
+    if (data) {
+      data.tabs = data.tabs || [];
+      data.resources = data.resources || [];
+      if (!activeTab || !data.tabs.some(t => t.id === activeTab)) activeTab = data.tabs[0] && data.tabs[0].id;
+    }
+    render();
+  }
+
+  async function save() {
+    if (!token()) { showSettings = true; render(); return; }
+    const app = document.getElementById('app');
+    app.classList.add('busy');
+    try {
+      data.updated = new Date().toISOString();
+      const json = JSON.stringify(data, null, 2);
+      const res = await gh(DATA_PATH, { method: 'PUT', body: {
+        message: `Update resources (${data.resources.length} items, ${data.tabs.length} sections)`,
+        content: b64FromText(json), sha, branch: BRANCH } });
+      sha = res.content.sha;
+      savedJson = JSON.stringify(data);
+      localStorage.removeItem(DRAFT_KEY);
+      toast('Saved to GitHub. The website shows it within about a minute.');
+    } catch (e) {
+      toast('Not saved. ' + e.message, true);
+    }
+    app.classList.remove('busy');
+    render();
+  }
+
+  // Upload a file into files/ and return its public link.
+  async function uploadFile(file) {
+    if (!token()) { showSettings = true; render(); throw new Error('Add your GitHub token in Settings first.'); }
+    if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
+      throw new Error(`"${file.name}" is ${(file.size / 1048576).toFixed(0)} MB. Files over ${MAX_UPLOAD_MB} MB need to go on a GitHub Release instead.`);
+    }
+    const name = safeFileName(file.name);
+    const path = `${FILES_DIR}/${name}`;
+    const existing = await gh(path.split('/').map(encodeURIComponent).join('/'), { allow404: true });
+    if (existing && !confirm(`A file named "${name}" is already uploaded. Replace it with this one?\n\nEvery resource that links to it will get the new version.`)) {
+      throw new Error('Upload cancelled.');
+    }
+    toast(`Uploading ${name}…`);
+    const content = await b64FromFile(file);
+    await gh(path.split('/').map(encodeURIComponent).join('/'), { method: 'PUT', body: {
+      message: `${existing ? 'Replace' : 'Upload'} ${name}`, content, branch: BRANCH, sha: existing ? existing.sha : undefined } });
+    return { url: `${PAGES_BASE}/${FILES_DIR}/${encodeURIComponent(name)}`, name, type: typeFromName(name) };
+  }
+
+  function pickFile() {
+    return new Promise(resolve => {
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.onchange = () => resolve(inp.files[0] || null);
+      inp.click();
+    });
+  }
+
+  async function uploadInto(index, file) {
+    try {
+      const up = await uploadFile(file);
+      const r = data.resources[index];
+      r.url = up.url;
+      r.type = up.type;
+      if (!r.title) r.title = titleFromFile(file.name);
+      changed(true);
+      toast(`Uploaded ${up.name}. Click Save to GitHub to publish the change. The file link works within about a minute.`);
+    } catch (e) { toast(e.message, true); }
+  }
+
+  async function addFromFiles(files) {
+    for (const file of files) {
+      try {
+        const up = await uploadFile(file);
+        data.resources.push({ tab: activeTab, title: titleFromFile(file.name), meta: '', badge: { type: 'doctype', text: up.type === 'zip' ? 'ZIP' : up.type === 'pdf' ? 'PDF' : 'FILE' },
+          url: up.url, type: up.type, featured: false, new: today() });
+        changed(true);
+      } catch (e) { toast(e.message, true); return; }
+    }
+    toast(`Added ${files.length === 1 ? 'the file' : files.length + ' files'}. Fill in the details, then click Save to GitHub.`);
+  }
+
+  // ---------------- editing ----------------
+  function changed(rerender) {
+    saveDraft();
+    if (rerender) render(); else updateStatus();
+  }
+  function tabResources() { return data.resources.map((r, i) => ({ r, i })).filter(x => x.r.tab === activeTab); }
+  function moveResource(i, dir) {
+    const list = tabResources().map(x => x.i);
+    const pos = list.indexOf(i), j = list[pos + dir];
+    if (j == null) return;
+    const arr = data.resources;
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+    changed(true);
+  }
+  function moveTab(i, dir) {
+    const j = i + dir, t = data.tabs;
+    if (j < 0 || j >= t.length) return;
+    [t[i], t[j]] = [t[j], t[i]];
+    changed(true);
+  }
+
+  // ---------------- rendering ----------------
+  function updateStatus() {
+    const st = document.getElementById('status');
+    if (!st) return;
+    const dirty = isDirty();
+    st.className = 'status' + (dirty ? ' dirty' : '');
+    st.textContent = dirty ? 'Unsaved changes' : (data ? `Showing what's live · ${data.resources.length} resources` : '');
+    const sv = document.getElementById('save');
+    if (sv) sv.disabled = !dirty;
+  }
+
+  function renderSettings() {
+    return `<div class="modal" data-close-modal><div class="box" role="dialog" aria-label="Settings">
+      <h2 style="font-size:26px">Settings</h2>
+      <p class="hint" style="font-size:14px">Saving and uploading need a GitHub token. It's stored only in this browser.</p>
+      <label class="f" for="tok">GitHub token</label>
+      <input type="password" id="tok" value="${esc(token())}" placeholder="github_pat_…" autocomplete="off">
+      <p class="hint">Make one at github.com → Settings → Developer settings → Fine-grained tokens. Resource owner: <b>Integrity-Cabinets</b>.
+      Repository: <b>ic-dealer-resources</b>. Permissions: <b>Contents: Read and write</b>. Expiration: 1 year.</p>
+      <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+        <button class="btn primary" data-act="save-token">Save token</button>
+        <button class="btn" data-act="test-token">Test connection</button>
+        <span class="sp" style="flex:1"></span>
+        <button class="btn" data-act="close">Close</button>
+      </div>
+      <p class="hint" id="tokmsg" style="margin-top:12px"></p>
+    </div></div>`;
+  }
+
+  function renderHeaderPanel() {
+    const h = data.header || {};
+    return `<div class="panel">
+      <h2>Page header</h2>
+      <label class="f" for="h-eyebrow">Small line above the title</label>
+      <input type="text" id="h-eyebrow" data-h="eyebrow" value="${esc(h.eyebrow != null ? h.eyebrow : 'Integrity Cabinets')}">
+      <label class="f" for="h-title">Title</label>
+      <input type="text" id="h-title" data-h="title" value="${esc(h.title != null ? h.title : 'Downloadable Resources')}">
+      <label class="f" for="h-sub">Subtitle (optional)</label>
+      <input type="text" id="h-sub" data-h="subtitle" value="${esc(h.subtitle || '')}" placeholder="Leave blank to hide">
+      <label class="check"><input type="checkbox" data-h="showStamp" ${h.showStamp === false ? '' : 'checked'}> Show resource count and "Updated" date</label>
+    </div>`;
+  }
+
+  function renderSections() {
+    const items = data.tabs.map((t, i) => {
+      const n = data.resources.filter(r => r.tab === t.id).length;
+      return `<button class="sec-item${t.id === activeTab ? ' on' : ''}" data-tab="${esc(t.id)}">
+        <span class="ico">${iconSvg(t.icon)}</span><span class="name">${esc(t.label)}</span><span class="n">${n}</span></button>`;
+    }).join('');
+    return `<div class="panel">
+      <h2>Sections</h2>
+      <div class="sec-list">${items || '<div class="empty">No sections yet.</div>'}</div>
+      <button class="btn small" style="margin-top:12px" data-act="add-tab">+ Add section</button>
+    </div>`;
+  }
+
+  function renderSectionEditor(t, ti) {
+    const iconOpts = Object.keys(ICONS).map(k => `<option value="${k}" ${t.icon === k ? 'selected' : ''}>${k}</option>`).join('');
+    return `<div class="panel">
+      <div class="sec-head"><span class="ico" style="width:44px;height:44px">${iconSvg(t.icon)}</span><h2>${esc(t.label)}</h2>
+        <button class="btn icon small" data-act="tab-up" title="Move section up" aria-label="Move section up">↑</button>
+        <button class="btn icon small" data-act="tab-down" title="Move section down" aria-label="Move section down">↓</button>
+        <button class="btn small danger" data-act="del-tab">Delete section</button></div>
+      <div class="grid2">
+        <div><label class="f" for="t-label">Section name</label><input type="text" id="t-label" data-t="label" value="${esc(t.label)}"></div>
+        <div><label class="f" for="t-icon">Icon</label><select id="t-icon" data-t="icon"><option value="">(automatic)</option>${iconOpts}</select></div>
+      </div>
+      <label class="f" for="t-desc">Description (shown on the section card)</label>
+      <textarea id="t-desc" data-t="description" rows="2" placeholder="One sentence telling customers what's in this section.">${esc(t.description || '')}</textarea>
+    </div>`;
+  }
+
+  function renderResource(r, i, first, last) {
+    const kind = kindOf(r);
+    const tabOpts = data.tabs.map(t => `<option value="${esc(t.id)}" ${t.id === r.tab ? 'selected' : ''}>${esc(t.label)}</option>`).join('');
+    const typeOpts = TYPES.map(([v, l]) => `<option value="${v}" ${(r.type || '') === v ? 'selected' : ''}>${l}</option>`).join('');
+    const badge = r.badge || {};
+    const hosted = String(r.url || '').startsWith(PAGES_BASE);
+    const where = hosted ? 'Hosted in the repo' : /drive\.google\.com/.test(r.url || '') ? 'Google Drive link' : /\/releases\/download\//.test(r.url || '') ? 'GitHub Release' : '';
+    return `<div class="res${r.featured ? ' feat' : ''}" data-i="${i}">
+      <div class="res-top">
+        <span class="t">${esc(r.title || 'Untitled resource')}</span>
+        ${isNewActive(r) ? '<span class="pill new">New</span>' : ''}
+        ${r.featured ? '<span class="pill feat">Featured</span>' : ''}
+        <span class="pill kind">${KIND_LABEL[kind]}</span>
+      </div>
+      <div class="grid2">
+        <div><label class="f">Title</label><input type="text" data-f="title" value="${esc(r.title)}"></div>
+        <div><label class="f">Line under the title</label><input type="text" data-f="meta" value="${esc(r.meta)}" placeholder="e.g. Updated March 2026"></div>
+      </div>
+      <label class="f">Link ${where ? `<span style="text-transform:none;letter-spacing:0;color:var(--gold-light)">· ${where}</span>` : ''}</label>
+      <div class="url-row">
+        <input type="url" data-f="url" value="${esc(r.url)}" placeholder="Paste a link, or upload a file">
+        <button class="btn small" data-act="upload">${r.url ? 'Replace file' : 'Upload file'}</button>
+        ${r.url ? `<a class="btn small" href="${esc(r.url)}" target="_blank" rel="noopener">Test</a>` : ''}
+      </div>
+      <div class="grid2">
+        <div><label class="f">What kind of resource</label><select data-f="type">${typeOpts}</select></div>
+        <div><label class="f">Section</label><select data-f="tab">${tabOpts}</select></div>
+        <div><label class="f">Badge</label>
+          <div style="display:flex;gap:6px"><select data-badge="type" style="width:auto"><option value="monogram" ${badge.type !== 'doctype' ? 'selected' : ''}>Letters</option>
+          <option value="doctype" ${badge.type === 'doctype' ? 'selected' : ''}>Doc label</option></select>
+          <input type="text" data-badge="text" value="${esc(badge.text)}" maxlength="4" placeholder="IC"></div></div>
+        <div><label class="f">"New" since</label>
+          <div style="display:flex;gap:6px"><input type="date" data-f="new" value="${esc(r.new || '')}">
+          ${r.new ? '<button class="btn small" data-act="clear-new">Clear</button>' : '<button class="btn small" data-act="new-today">Today</button>'}</div></div>
+      </div>
+      <div class="tools">
+        <label class="check" style="margin:0"><input type="checkbox" data-f="featured" ${r.featured ? 'checked' : ''}> Featured (wide dark card)</label>
+        <span class="sp"></span>
+        <button class="btn small" data-act="dup">Duplicate</button>
+        <button class="btn icon small" data-act="up" ${first ? 'disabled' : ''} aria-label="Move up">↑</button>
+        <button class="btn icon small" data-act="down" ${last ? 'disabled' : ''} aria-label="Move down">↓</button>
+        <button class="btn small danger" data-act="del">Delete</button>
+      </div>
+    </div>`;
+  }
+
+  function render() {
+    const app = document.getElementById('app');
+    if (!data) {
+      app.innerHTML = `<div class="banner err">${esc(loadError || 'No data.')}</div>
+        <p style="padding:0 24px"><button class="btn" data-act="reload">Try again</button> <button class="btn" data-act="settings">Settings</button></p>
+        ${showSettings ? renderSettings() : ''}`;
+      return;
+    }
+    const ti = data.tabs.findIndex(t => t.id === activeTab);
+    const t = data.tabs[ti];
+    const list = t ? tabResources() : [];
+    const body = t ? `${renderSectionEditor(t, ti)}
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <h2 style="font-size:24px;flex:1">Resources in ${esc(t.label)}</h2>
+        <button class="btn small" data-act="add-res">+ Add by link</button>
+        <button class="btn small primary" data-act="add-upload">+ Upload new file</button>
+      </div>
+      <div class="drop" id="drop">Drag files here to upload them into <b>${esc(t.label)}</b>.</div>
+      ${list.length ? list.map((x, k) => renderResource(x.r, x.i, k === 0, k === list.length - 1)).join('') : '<div class="empty">No resources in this section yet.</div>'}`
+      : '<div class="empty">Add a section to get started.</div>';
+
+    app.innerHTML = `
+      <div class="top">
+        <div><h1>IC Resources Admin</h1><div id="status" class="status"></div></div>
+        <div class="actions">
+          <button class="btn" data-act="preview">Preview</button>
+          <button class="btn" data-act="reload">Reload from GitHub</button>
+          <button class="btn" data-act="backup" title="Download a copy of the data as a file">Download backup</button>
+          <button class="btn" data-act="settings">Settings</button>
+          <button class="btn primary" id="save" data-act="save">Save to GitHub</button>
+        </div>
+      </div>
+      ${!token() ? '<div class="banner">You can look around, but saving and uploading need your GitHub token. <a href="#" data-act="settings">Open Settings</a>.</div>' : ''}
+      ${loadError ? `<div class="banner err">${esc(loadError)}</div>` : ''}
+      <div class="layout">
+        <div class="side">${renderSections()}${renderHeaderPanel()}</div>
+        <div class="main">${body}</div>
+      </div>
+      ${showSettings ? renderSettings() : ''}
+      ${preview != null ? `<div class="modal" data-close-modal><div class="box wide" role="dialog" aria-label="Preview">
+        <div style="display:flex;align-items:center;gap:12px"><h2 style="flex:1;font-size:24px">Preview (unsaved changes included)</h2>
+        <button class="btn" data-act="close">Close</button></div>
+        <iframe id="pv" title="Preview"></iframe></div></div>` : ''}`;
+    if (preview != null) document.getElementById('pv').srcdoc = preview;
+    updateStatus();
+    wireDrop();
+  }
+
+  function wireDrop() {
+    const d = document.getElementById('drop');
+    if (!d) return;
+    d.addEventListener('dragover', e => { e.preventDefault(); d.classList.add('over'); });
+    d.addEventListener('dragleave', () => d.classList.remove('over'));
+    d.addEventListener('drop', e => {
+      e.preventDefault(); d.classList.remove('over');
+      const files = Array.from(e.dataTransfer.files || []);
+      if (files.length) addFromFiles(files);
+    });
+  }
+
+  async function openPreview() {
+    try {
+      const res = await fetch(`https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${WIDGET_PATH}?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const widget = await res.text();
+      const json = JSON.stringify(Object.assign({}, data, { updated: new Date().toISOString() })).replace(/</g, '\\u003c');
+      preview = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+        <body style="margin:0;padding:32px 16px;background:#2a1e14"><script>window.IC_RESOURCES_PREVIEW_DATA=${json};<\/script>${widget}</body></html>`;
+      render();
+    } catch (e) { toast('Could not load the widget for preview. ' + e.message, true); }
+  }
+
+  // ---------------- events ----------------
+  document.addEventListener('input', e => {
+    const el = e.target;
+    if (!data) return;
+    const card = el.closest('.res');
+    if (card && el.dataset.f && el.type !== 'checkbox' && el.tagName !== 'SELECT') {
+      const r = data.resources[+card.dataset.i];
+      r[el.dataset.f] = el.value;
+      if (el.dataset.f === 'new' && !el.value) delete r.new;
+      if (el.dataset.f === 'title') card.querySelector('.t').textContent = el.value || 'Untitled resource';
+      return changed(false);
+    }
+    if (card && el.dataset.badge === 'text') {
+      const r = data.resources[+card.dataset.i];
+      r.badge = Object.assign({ type: 'monogram' }, r.badge, { text: el.value.toUpperCase() });
+      return changed(false);
+    }
+    if (el.dataset.t && el.tagName !== 'SELECT') {
+      const t = data.tabs.find(x => x.id === activeTab);
+      t[el.dataset.t] = el.value;
+      if (el.dataset.t === 'description' && !el.value.trim()) delete t.description;
+      return changed(false);
+    }
+    if (el.dataset.h && el.type !== 'checkbox') {
+      data.header = Object.assign({}, data.header);
+      data.header[el.dataset.h] = el.value;
+      return changed(false);
+    }
+  });
+
+  document.addEventListener('change', e => {
+    const el = e.target;
+    if (!data) return;
+    const card = el.closest('.res');
+    if (card) {
+      const r = data.resources[+card.dataset.i];
+      if (el.dataset.f === 'url') { r.url = normalizeUrl(el.value); if (r.url !== el.value) toast('Converted the Google Drive link to a direct download link.'); return changed(true); }
+      if (el.dataset.f === 'featured') { r.featured = el.checked; return changed(true); }
+      if (el.dataset.f === 'type') { if (el.value) r.type = el.value; else delete r.type; return changed(true); }
+      if (el.dataset.f === 'tab') { r.tab = el.value; toast('Moved to ' + (data.tabs.find(t => t.id === el.value) || {}).label + '.'); return changed(true); }
+      if (el.dataset.f === 'new') return changed(true);
+      if (el.dataset.badge === 'type') { r.badge = Object.assign({ text: '' }, r.badge, { type: el.value }); return changed(false); }
+      if (el.dataset.f === 'title') return changed(true);
+    }
+    if (el.dataset.t === 'icon') {
+      const t = data.tabs.find(x => x.id === activeTab);
+      if (el.value) t.icon = el.value; else delete t.icon;
+      return changed(true);
+    }
+    if (el.dataset.t === 'label') return changed(true);
+    if (el.dataset.h === 'showStamp') {
+      data.header = Object.assign({}, data.header, { showStamp: el.checked });
+      return changed(false);
+    }
+  });
+
+  document.addEventListener('click', async e => {
+    if (e.target.matches('[data-close-modal]')) { showSettings = false; preview = null; return render(); }
+    const tabBtn = e.target.closest('[data-tab]');
+    if (tabBtn) { activeTab = tabBtn.dataset.tab; return render(); }
+    const btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    const act = btn.dataset.act;
+    const card = btn.closest('.res');
+    const i = card ? +card.dataset.i : -1;
+    if (btn.tagName === 'A' && act) e.preventDefault();
+
+    switch (act) {
+      case 'save': return save();
+      case 'reload':
+        if (isDirty() && !confirm('Throw away your unsaved changes and reload what\'s live?')) return;
+        localStorage.removeItem(DRAFT_KEY);
+        return load(false);
+      case 'settings': showSettings = true; return render();
+      case 'close': showSettings = false; preview = null; return render();
+      case 'preview': return openPreview();
+      case 'save-token': {
+        const v = document.getElementById('tok').value.trim();
+        if (v) localStorage.setItem(TOKEN_KEY, v); else localStorage.removeItem(TOKEN_KEY);
+        showSettings = false; toast(v ? 'Token saved in this browser.' : 'Token removed.');
+        return render();
+      }
+      case 'test-token': {
+        const v = document.getElementById('tok').value.trim();
+        const msg = document.getElementById('tokmsg');
+        msg.textContent = 'Checking…';
+        try {
+          const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}`, { headers: { Authorization: 'Bearer ' + v, Accept: 'application/vnd.github+json' } });
+          const j = await res.json();
+          msg.textContent = !res.ok ? `Not accepted (${res.status}). Check the token was copied completely and hasn't expired.`
+            : j.permissions && j.permissions.push ? 'Works. This token can save and upload.' : 'The token works but can only read. Set Contents to "Read and write".';
+        } catch (err) { msg.textContent = 'Could not reach GitHub: ' + err.message; }
+        return;
+      }
+      case 'add-tab': {
+        const label = prompt('Name of the new section:');
+        if (!label || !label.trim()) return;
+        let id = slug(label), n = 2;
+        while (data.tabs.some(t => t.id === id)) id = slug(label) + '-' + n++;
+        data.tabs.push({ id, label: label.trim(), description: '' });
+        activeTab = id;
+        return changed(true);
+      }
+      case 'tab-up': return moveTab(data.tabs.findIndex(t => t.id === activeTab), -1);
+      case 'tab-down': return moveTab(data.tabs.findIndex(t => t.id === activeTab), 1);
+      case 'del-tab': {
+        const t = data.tabs.find(x => x.id === activeTab);
+        const n = data.resources.filter(r => r.tab === activeTab).length;
+        if (!confirm(n ? `Delete "${t.label}" and the ${n} resource${n === 1 ? '' : 's'} in it?` : `Delete the empty section "${t.label}"?`)) return;
+        data.resources = data.resources.filter(r => r.tab !== activeTab);
+        data.tabs = data.tabs.filter(x => x.id !== activeTab);
+        activeTab = data.tabs[0] && data.tabs[0].id;
+        return changed(true);
+      }
+      case 'add-res':
+        data.resources.push({ tab: activeTab, title: '', meta: '', badge: { type: 'monogram', text: 'IC' }, url: '', featured: false });
+        changed(true);
+        { const cards = document.querySelectorAll('.res'); const last = cards[cards.length - 1]; if (last) { last.scrollIntoView({ behavior: 'smooth', block: 'center' }); last.querySelector('[data-f=title]').focus(); } }
+        return;
+      case 'add-upload': { const f = await pickFile(); if (f) await addFromFiles([f]); return; }
+      case 'upload': { const f = await pickFile(); if (f) await uploadInto(i, f); return; }
+      case 'up': return moveResource(i, -1);
+      case 'down': return moveResource(i, 1);
+      case 'del':
+        if (!confirm(`Delete "${data.resources[i].title || 'this resource'}"? (An uploaded file stays in the repo.)`)) return;
+        data.resources.splice(i, 1);
+        return changed(true);
+      case 'dup': {
+        const copy = JSON.parse(JSON.stringify(data.resources[i]));
+        copy.title = (copy.title || '') + ' (copy)';
+        data.resources.splice(i + 1, 0, copy);
+        return changed(true);
+      }
+      case 'backup': {
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `resources-backup-${today()}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        return;
+      }
+      case 'new-today': data.resources[i].new = today(); return changed(true);
+      case 'clear-new': delete data.resources[i].new; return changed(true);
+    }
+  });
+
+  window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+  load(true);
+})();
+</script>
+</body>
+</html>

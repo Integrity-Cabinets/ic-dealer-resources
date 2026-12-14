@@ -564,13 +564,16 @@
   }
 
   // ---------------- navigation (kept in the page address) ----------------
-  function currentId() {
+  function idFromHash() {
     const m = location.hash.match(new RegExp('^#' + HASH_KEY + '=(.+)$'));
     return m ? decodeURIComponent(m[1]) : null;
   }
+  let current = null;
+  function currentId() { return current; }
   function go(id) {
+    current = id;
     const target = id ? '#' + HASH_KEY + '=' + encodeURIComponent(id) : location.pathname + location.search;
-    history.pushState(null, '', target);
+    try { history.pushState(null, '', target); } catch (e) { /* preview frames can't change the address */ }
     show(true);
   }
   function show(scroll) {
@@ -603,7 +606,8 @@
       if (open) { go(open.getAttribute('data-open')); return; }
       if (e.target.closest('[data-back]')) go(null);
     });
-    window.addEventListener('popstate', () => show(false));
+    window.addEventListener('popstate', () => { current = idFromHash(); show(false); });
+    current = idFromHash();
     show(false);
   }
 
@@ -613,6 +617,8 @@
   }
 
   function load() {
+    // The Resources Admin's Preview passes unsaved data in directly.
+    if (window.IC_RESOURCES_PREVIEW_DATA) { build(window.IC_RESOURCES_PREVIEW_DATA); return; }
     fetch(getCacheBustedUrl(), { cache: 'no-store' })
       .then(r => {
         if (!r.ok) throw new Error('HTTP ' + r.status);
