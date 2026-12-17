@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-17T19:52:26.213Z",
+  "updated": "2026-12-17T20:00:36.922Z",
   "tabs": [
     {
       "id": "resources",
@@ -452,8 +452,8 @@
       },
       "url": "https://integrity-cabinets.github.io/ic-dealer-resources/files/Integrity-Cabinets-Door-Price-Groups-2027.pdf",
       "featured": false,
-      "type": "pdf",
-      "new": "2026-12-17"
+      "new": "2026-12-17",
+      "type": "pdf"
     }
   ]
 }
