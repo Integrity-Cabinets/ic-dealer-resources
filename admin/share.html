@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Share links · IC Resources Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--
+  IC SHARE LINKS
+  Pick resources from resources.json and send them to someone:
+    - Copy one link that opens a branded page with just those items (share/)
+    - Open an email with that link already in it
+    - Copy the direct download links as plain text
+  Read-only: it never changes the repo and needs no token.
+  Hosted at https://integrity-cabinets.github.io/ic-dealer-resources/admin/share.html
+-->
+<style>
+  :root {
+    --bg: #1c140d; --panel: #261b12; --panel-2: #2f2218; --line: rgba(184,136,74,.28);
+    --gold: #b8884a; --gold-light: #d4a565; --cream: #f0e2c4; --text: #e8ddc8; --muted: #b3a184;
+    --danger: #e07a5f; --input: #15100b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 Inter, system-ui, sans-serif; }
+  h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 600; color: var(--cream); margin: 0; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  a { color: var(--gold-light); }
+  .top { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+    justify-content: space-between; padding: 14px 24px; background: #120d08; border-bottom: 1px solid var(--line); }
+  .top h1 { font-size: 26px; }
+  .sub { font-size: 13px; color: var(--muted); }
+  .btn { padding: 9px 15px; border-radius: 4px; border: 1px solid var(--line); background: transparent; color: var(--text); font-weight: 500; font-size: 14px; text-decoration: none; display: inline-block; }
+  .btn:hover { border-color: var(--gold-light); color: var(--cream); }
+  .btn.primary { background: var(--gold); border-color: var(--gold); color: #1a130c; font-weight: 600; }
+  .btn.primary:hover { background: var(--gold-light); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.small { padding: 4px 10px; font-size: 12.5px; }
+  .layout { display: flex; flex-wrap: wrap; gap: 20px; padding: 20px 24px 60px; align-items: flex-start; }
+  .main { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+  .side { flex: 1 1 320px; max-width: 420px; position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow: auto; }
+  @media (max-width: 900px) { .side { order: -1; position: static; max-height: none; max-width: none; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 18px; }
+  .panel h2 { font-size: 24px; margin-bottom: 10px; }
+  .hint { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; }
+  label.f { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 12px 0 4px; }
+  input[type=text], input[type=search], input[type=email], textarea {
+    width: 100%; padding: 8px 10px; border-radius: 4px; border: 1px solid var(--line); background: var(--input); color: var(--text); }
+  textarea { resize: vertical; min-height: 70px; }
+  input:focus, textarea:focus { outline: none; border-color: var(--gold-light); }
+  .sec h2 { font-size: 22px; margin: 0 0 8px; display: flex; gap: 10px; align-items: center; }
+  .sec h2 .n { font-family: Inter, sans-serif; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .rows { border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid rgba(184,136,74,.12); cursor: pointer; }
+  .row:last-child { border-bottom: 0; }
+  .row:hover { background: rgba(184,136,74,.06); }
+  .row.on { background: rgba(184,136,74,.16); box-shadow: inset 3px 0 0 var(--gold); }
+  .row input { width: 17px; height: 17px; accent-color: var(--gold); flex-shrink: 0; }
+  .row .info { flex: 1; min-width: 0; }
+  .row .t { font-family: 'Cormorant Garamond', serif; font-size: 19px; font-weight: 600; color: var(--cream); }
+  .row .m { font-size: 12.5px; color: var(--muted); }
+  .pill { font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; padding: 2px 7px; border-radius: 2px;
+    border: 1px solid var(--line); color: var(--muted); flex-shrink: 0; }
+  .picked { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 4px; max-height: 260px; overflow: auto; }
+  .picked li { display: flex; gap: 8px; align-items: center; padding: 7px 10px; border-bottom: 1px solid rgba(184,136,74,.12); font-size: 14px; }
+  .picked li:last-child { border-bottom: 0; }
+  .picked li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .picked li button { border: 0; background: none; color: var(--muted); font-size: 18px; line-height: 1; padding: 0 4px; }
+  .picked li button:hover { color: var(--danger); }
+  .none { padding: 14px; text-align: center; color: var(--muted); font-style: italic; border: 1px dashed var(--line); border-radius: 4px; }
+  .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .acts .wide { grid-column: 1 / -1; }
+  .link-out { margin-top: 12px; padding: 8px 10px; border-radius: 4px; background: var(--input); border: 1px solid var(--line);
+    font-size: 12px; color: var(--muted); word-break: break-all; max-height: 74px; overflow: auto; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 30; padding: 11px 18px; border-radius: 4px;
+    background: #120d08; border: 1px solid var(--gold); color: var(--cream); font-size: 14px; max-width: 90vw; }
+  .toast.err { border-color: var(--danger); }
+  .msg { padding: 40px; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="top">
+  <div><h1>Share links</h1><div class="sub">Tick what to send, then copy a link or open an email.</div></div>
+  <a class="btn" href="./">Back to Resources Admin</a>
+</div>
+<div class="layout">
+  <div class="main" id="list"><p class="msg">Loading resources from GitHub…</p></div>
+  <div class="side" id="side"></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const PAGES_BASE = 'https://integrity-cabinets.github.io/ic-dealer-resources';
+  const SHARE_PAGE = PAGES_BASE + '/share/';
+  const DATA_URL = 'https://raw.githubusercontent.com/Integrity-Cabinets/ic-dealer-resources/main/resources.json';
+  const FROM_KEY = 'icShare.from';
+  const KIND_LABEL = { pdf: 'PDF', zip: 'ZIP', file: 'File', web: 'Web', video: 'Video' };
+
+  let data = null;
+  let query = '';
+  const picked = [];  // indexes into data.resources, in the order they were ticked
+  const form = { from: localStorage.getItem(FROM_KEY) || '', note: '', to: '', subject: 'Files from Integrity Cabinets' };
+
+  const listEl = document.getElementById('list');
+  const sideEl = document.getElementById('side');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function kindOf(r) {
+    if (r.type && KIND_LABEL[r.type]) return r.type;
+    const url = String(r.url || '').toLowerCase(), path = url.split(/[?#]/)[0];
+    if (/\.zip$/.test(path) || url.includes('/releases/download/')) return 'zip';
+    if (/\.pdf$/.test(path)) return 'pdf';
+    if (/youtu\.?be|vimeo\.com/.test(url)) return 'video';
+    if (/drive\.google\.com\/uc|export=download|dropbox\.com/.test(url)) return 'file';
+    return 'web';
+  }
+  function toast(msg, err) {
+    const t = document.createElement('div');
+    t.className = 'toast' + (err ? ' err' : '');
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2600);
+  }
+  async function copy(text, what) {
+    try { await navigator.clipboard.writeText(text); toast(what + ' copied'); }
+    catch (e) {
+      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast(what + ' copied'); } catch (e2) { toast('Could not copy. Select the link below and copy it.', true); }
+      ta.remove();
+    }
+  }
+  function b64url(obj) {
+    const bytes = new TextEncoder().encode(JSON.stringify(obj));
+    let bin = ''; bytes.forEach(b => { bin += String.fromCharCode(b); });
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  const pickedRes = () => picked.map(i => data.resources[i]);
+  function shareLink() {
+    const items = pickedRes().map(r => {
+      const u = String(r.url || '');
+      return [r.title || '', u.startsWith(PAGES_BASE + '/') ? u.slice(PAGES_BASE.length + 1) : u];
+    });
+    const b = { v: 1, i: items };
+    if (form.from.trim()) b.f = form.from.trim();
+    if (form.note.trim()) b.n = form.note.trim();
+    return SHARE_PAGE + '#b=' + b64url(b);
+  }
+  function plainLinks() {
+    return pickedRes().map(r => `${r.title}\n${r.url}`).join('\n\n');
+  }
+  function emailHref() {
+    const list = pickedRes().map(r => '• ' + r.title).join('\n');
+    const body = (form.note.trim() ? form.note.trim() + '\n\n' : 'Hi,\n\n') +
+      `${form.note.trim() ? 'Included' : 'Here ' + (picked.length === 1 ? 'is the file' : 'are the files') + ' you asked for'}:\n${list}\n\nOpen this link to download:\n${shareLink()}\n` +
+      (form.from.trim() ? `\n${form.from.trim()}\nIntegrity Cabinets\n` : '');
+    return 'mailto:' + encodeURIComponent(form.to.trim()).replace(/%40/g, '@').replace(/%2C/gi, ',') +
+      '?subject=' + encodeURIComponent(form.subject) + '&body=' + encodeURIComponent(body);
+  }
+
+  function toggle(i) {
+    const k = picked.indexOf(i);
+    if (k === -1) picked.push(i); else picked.splice(k, 1);
+    renderList(); renderSide();
+  }
+
+  function renderList() {
+    const q = query.trim().toLowerCase();
+    const match = r => !q || `${r.title} ${r.meta || ''}`.toLowerCase().includes(q);
+    const tabs = (data.tabs || []).slice();
+    const known = new Set(tabs.map(t => t.id));
+    if (data.resources.some(r => !known.has(r.tab))) tabs.push({ id: null, label: 'Other' });
+    const blocks = tabs.map(t => {
+      const rows = data.resources.map((r, i) => ({ r, i }))
+        .filter(x => (t.id === null ? !known.has(x.r.tab) : x.r.tab === t.id) && x.r.url && match(x.r));
+      if (!rows.length) return '';
+      return `<div class="sec"><h2>${esc(t.label)} <span class="n">${rows.length}</span></h2><div class="rows">${rows.map(({ r, i }) => {
+        const on = picked.includes(i);
+        return `<label class="row${on ? ' on' : ''}" data-i="${i}">
+          <input type="checkbox" ${on ? 'checked' : ''} data-i="${i}">
+          <div class="info"><div class="t">${esc(r.title)}</div>${r.meta ? `<div class="m">${esc(r.meta)}</div>` : ''}</div>
+          <span class="pill">${KIND_LABEL[kindOf(r)]}</span>
+          <button class="btn small" data-copy="${i}" title="Copy this item's direct link">Copy link</button>
+        </label>`;
+      }).join('')}</div></div>`;
+    }).join('');
+    listEl.innerHTML = `<input type="search" id="q" placeholder="Search by name…" value="${esc(query)}">` +
+      (blocks || '<p class="msg">Nothing matches that search.</p>');
+    const qEl = document.getElementById('q');
+    qEl.oninput = () => { query = qEl.value; const pos = qEl.selectionStart; renderList(); const n = document.getElementById('q'); n.focus(); n.setSelectionRange(pos, pos); };
+  }
+
+  function renderSide() {
+    const n = picked.length;
+    sideEl.innerHTML = `<div class="panel">
+      <h2>To send${n ? ` (${n})` : ''}</h2>
+      ${n ? `<ul class="picked">${pickedRes().map((r, k) => `<li><span title="${esc(r.title)}">${esc(r.title)}</span><button data-un="${picked[k]}" title="Remove">×</button></li>`).join('')}</ul>`
+        : '<div class="none">Tick items on the left.</div>'}
+      <label class="f" for="from">Your name</label>
+      <input type="text" id="from" value="${esc(form.from)}" placeholder="Shown on the page, e.g. Derek Suggs">
+      <label class="f" for="note">Note to them (optional)</label>
+      <textarea id="note" placeholder="e.g. Here are the warranty sheets we talked about.">${esc(form.note)}</textarea>
+      <label class="f" for="to">Their email (for the email button)</label>
+      <input type="email" id="to" value="${esc(form.to)}" placeholder="name@example.com" multiple>
+      <label class="f" for="subject">Email subject</label>
+      <input type="text" id="subject" value="${esc(form.subject)}">
+      <div class="acts">
+        <button class="btn primary wide" data-act="copy-share" ${n ? '' : 'disabled'}>Copy share link</button>
+        <a class="btn" id="email" ${n ? `href="${esc(emailHref())}"` : 'aria-disabled="true" style="opacity:.45;pointer-events:none"'}>Email it</a>
+        <button class="btn" data-act="preview" ${n ? '' : 'disabled'}>Preview page</button>
+        <button class="btn" data-act="copy-plain" ${n ? '' : 'disabled'}>Copy direct links</button>
+        <button class="btn" data-act="clear" ${n ? '' : 'disabled'}>Clear</button>
+      </div>
+      ${n ? `<div class="link-out" id="out">${esc(shareLink())}</div>` : ''}
+      <p class="hint">Anyone with the link can open these files, and links don't expire. To stop a file from being downloaded, remove or rename it in the admin.</p>
+    </div>`;
+    ['from', 'note', 'to', 'subject'].forEach(id => {
+      const el = document.getElementById(id);
+      el.oninput = () => {
+        form[id] = el.value;
+        if (id === 'from') localStorage.setItem(FROM_KEY, el.value);
+        const out = document.getElementById('out'); if (out) out.textContent = shareLink();
+        const em = document.getElementById('email'); if (em && picked.length) em.href = emailHref();
+      };
+    });
+  }
+
+  document.addEventListener('click', e => {
+    const c = e.target.closest('[data-copy]');
+    if (c) { e.preventDefault(); copy(data.resources[+c.dataset.copy].url, 'Link'); return; }
+    const un = e.target.closest('[data-un]');
+    if (un) { toggle(+un.dataset.un); return; }
+    const a = e.target.closest('[data-act]');
+    if (a && !a.disabled) {
+      const act = a.dataset.act;
+      if (act === 'copy-share') copy(shareLink(), 'Share link');
+      if (act === 'copy-plain') copy(plainLinks(), 'Direct links');
+      if (act === 'preview') window.open(shareLink(), '_blank', 'noopener');
+      if (act === 'clear') { picked.length = 0; form.note = ''; renderList(); renderSide(); }
+    }
+  });
+  listEl.addEventListener('change', e => {
+    const cb = e.target.closest('input[type=checkbox][data-i]');
+    if (cb) toggle(+cb.dataset.i);
+  });
+
+  fetch(DATA_URL, { cache: 'no-store' })
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(d => { data = d; data.resources = data.resources || []; renderList(); renderSide(); })
+    .catch(err => { listEl.innerHTML = `<p class="msg">Couldn't load resources.json from GitHub (${esc(err.message)}). Try reloading.</p>`; });
+})();
+</script>
+</body>
+</html>
