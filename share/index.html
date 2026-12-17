@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Files from Integrity Cabinets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--
+  IC SHARED FILES PAGE
+  What a person sees when Derek sends them a bundle link made in
+  admin/share.html. The picked items travel in the link itself, after the #:
+    share/#b=<base64url JSON {v:1, f:"from", n:"note", i:[[title, url], ...]}>
+  Nothing is stored anywhere and the page never reads a token.
+
+  Safety: a link only shows items whose address is one of our own files
+  (this site's files/ folder or this repo's GitHub Releases) or is listed in
+  resources.json right now. Anything else in the link is dropped, so nobody
+  can use this page to put a stranger's link under the IC name.
+-->
+<style>
+  :root {
+    --bg: #1c140d; --panel: rgba(35,25,16,.78); --line: rgba(184,136,74,.28);
+    --gold: #b8884a; --gold-light: #d4a565; --cream: #f0e2c4; --text: #e8ddc8; --muted: #cbb994;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; color: var(--text); font: 16px/1.5 Inter, system-ui, sans-serif;
+    background: radial-gradient(ellipse at top, #2f2218 0%, var(--bg) 600px) no-repeat; }
+  html { background: var(--bg); }
+  a { color: var(--gold-light); }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 48px 20px 64px; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 20px 60px rgba(0,0,0,.35); overflow: hidden; }
+  header { padding: 36px 40px 0; }
+  .head-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; justify-content: space-between;
+    padding-bottom: 18px; border-bottom: 1px solid rgba(232,221,200,.55); }
+  .eyebrow { font-size: 12.5px; letter-spacing: .3em; text-transform: uppercase; color: var(--gold); margin-bottom: 10px; font-weight: 500; }
+  h1 { font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 44px; line-height: 1.05; color: var(--cream); margin: 0; }
+  .stamp { font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase; color: #a8987a; text-align: right; }
+  .stamp b { color: var(--gold-light); }
+  main { padding: 26px 40px 40px; }
+  .note { margin: 0 0 24px; padding: 16px 20px; border-left: 3px solid var(--gold); background: rgba(0,0,0,.22);
+    font-family: 'Cormorant Garamond', serif; font-size: 21px; line-height: 1.4; color: var(--cream); white-space: pre-wrap; }
+  .note .from { display: block; margin-top: 8px; font-family: Inter, sans-serif; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--gold-light); }
+  .list { display: flex; flex-direction: column; gap: 12px; }
+  .item { display: flex; align-items: center; gap: 16px; padding: 16px 18px; border-radius: 4px;
+    background: rgba(0,0,0,.22); border: 1px solid var(--line); }
+  .badge { width: 46px; height: 46px; flex-shrink: 0; border-radius: 4px; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg,#ead9b5,#c9b079); color: #4a3a26; font-size: 11px; font-weight: 700; letter-spacing: .08em; }
+  .info { flex: 1; min-width: 0; }
+  .t { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 600; color: var(--cream); line-height: 1.2; overflow-wrap: anywhere; }
+  .m { font-size: 13.5px; color: var(--muted); margin-top: 2px; }
+  .btn { display: inline-block; padding: 10px 18px; border-radius: 3px; border: 1px solid var(--gold); background: var(--gold);
+    color: #1a130c; font-weight: 600; font-size: 14px; text-decoration: none; white-space: nowrap; cursor: pointer; font-family: inherit; }
+  .btn:hover { background: var(--gold-light); border-color: var(--gold-light); }
+  .btn.ghost { background: transparent; color: var(--gold-light); }
+  .btn.ghost:hover { background: rgba(184,136,74,.12); }
+  .all { display: flex; justify-content: flex-end; margin-top: 18px; }
+  .empty { padding: 30px; text-align: center; color: var(--muted); font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 20px; }
+  footer { text-align: center; color: #8a7a5c; font-size: 13px; margin-top: 22px; }
+  @media (max-width: 560px) {
+    header { padding: 26px 22px 0; } main { padding: 22px; } h1 { font-size: 34px; }
+    .item { flex-wrap: wrap; } .item .btn { width: 100%; text-align: center; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap"><div class="box" id="app"><div class="empty">Loading…</div></div>
+<footer>Integrity Cabinets · Questions? Reply to the message this link came in.</footer></div>
+
+<script>
+(function () {
+  'use strict';
+  const PAGES_BASE = 'https://integrity-cabinets.github.io/ic-dealer-resources';
+  const RELEASES = 'https://github.com/Integrity-Cabinets/ic-dealer-resources/releases/download/';
+  const DATA_URL = 'https://raw.githubusercontent.com/Integrity-Cabinets/ic-dealer-resources/main/resources.json';
+  const KIND = { pdf: ['PDF', 'Download'], zip: ['ZIP', 'Download'], file: ['FILE', 'Download'], web: ['WEB', 'Open'], video: ['VIDEO', 'Watch'] };
+
+  const app = document.getElementById('app');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function decode(b) {
+    b = b.replace(/-/g, '+').replace(/_/g, '/');
+    while (b.length % 4) b += '=';
+    const bytes = Uint8Array.from(atob(b), c => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+  function absolute(u) {
+    u = String(u || '');
+    return /^https?:\/\//i.test(u) ? u : PAGES_BASE + '/' + u.replace(/^\/+/, '');
+  }
+  function kindOf(r) {
+    if (r.type && KIND[r.type]) return r.type;
+    const url = String(r.url || '').toLowerCase(), path = url.split(/[?#]/)[0];
+    if (/\.zip$/.test(path) || url.includes('/releases/download/')) return 'zip';
+    if (/\.pdf$/.test(path)) return 'pdf';
+    if (/youtu\.?be|vimeo\.com/.test(url)) return 'video';
+    if (/drive\.google\.com\/uc|export=download|dropbox\.com/.test(url)) return 'file';
+    return 'web';
+  }
+  const ours = u => u.startsWith(PAGES_BASE + '/files/') || u.startsWith(RELEASES);
+  const sameSite = u => u.startsWith(PAGES_BASE + '/');
+
+  async function start() {
+    const m = location.hash.match(/[#&]b=([\w-]+)/);
+    let bundle = null;
+    try { if (m) bundle = decode(m[1]); } catch (e) { bundle = null; }
+    if (!bundle || !Array.isArray(bundle.i) || !bundle.i.length) {
+      app.innerHTML = '<div class="empty">This link looks incomplete. Ask the person who sent it to send it again.</div>';
+      return;
+    }
+
+    // Look up the current details of each item; also the list of trusted addresses.
+    let live = [];
+    try {
+      const res = await fetch(DATA_URL, { cache: 'no-store' });
+      if (res.ok) live = (await res.json()).resources || [];
+    } catch (e) { /* still show our own files below */ }
+    const byUrl = new Map(live.map(r => [String(r.url || ''), r]));
+
+    const items = [];
+    for (const pair of bundle.i.slice(0, 60)) {
+      if (!Array.isArray(pair)) continue;
+      const url = absolute(pair[1]);
+      if (!/^https:\/\//i.test(url)) continue;
+      const r = byUrl.get(url);
+      if (!r && !ours(url)) continue;            // not ours: drop it
+      items.push({ title: (r && r.title) || String(pair[0] || url.split('/').pop()).slice(0, 160),
+        meta: (r && r.meta) || '', url, kind: kindOf(r || { url }) });
+    }
+
+    const from = String(bundle.f || '').slice(0, 80);
+    const note = String(bundle.n || '').slice(0, 1000);
+    const files = items.filter(x => x.kind !== 'web' && x.kind !== 'video' && sameSite(x.url));
+
+    app.innerHTML = `
+      <header><div class="head-row">
+        <div><div class="eyebrow">Integrity Cabinets</div><h1>Files shared with you</h1></div>
+        <div class="stamp"><b>${items.length}</b> item${items.length === 1 ? '' : 's'}</div>
+      </div></header>
+      <main>
+        ${note || from ? `<p class="note">${esc(note)}${from ? `<span class="from">${note ? '— ' : 'From '}${esc(from)}</span>` : ''}</p>` : ''}
+        ${items.length ? `<div class="list">${items.map(x => {
+          const [badge, verb] = KIND[x.kind];
+          const dl = x.kind !== 'web' && x.kind !== 'video' && sameSite(x.url) ? ' download' : '';
+          return `<div class="item"><div class="badge">${badge}</div>
+            <div class="info"><div class="t">${esc(x.title)}</div>${x.meta ? `<div class="m">${esc(x.meta)}</div>` : ''}</div>
+            <a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"${dl}>${verb}</a></div>`;
+        }).join('')}</div>
+        ${files.length > 1 ? `<div class="all"><button class="btn ghost" id="all">Download all ${files.length} files</button></div>` : ''}`
+        : '<div class="empty">These files are no longer available. Ask the person who sent the link for a new one.</div>'}
+      </main>`;
+
+    const all = document.getElementById('all');
+    if (all) all.onclick = () => {
+      // Same-site files download one after another; the browser may ask once to allow several downloads.
+      files.forEach((x, k) => setTimeout(() => {
+        const a = document.createElement('a');
+        a.href = x.url; a.download = ''; document.body.appendChild(a); a.click(); a.remove();
+      }, k * 700));
+    };
+  }
+  window.addEventListener('hashchange', start);
+  start();
+})();
+</script>
+</body>
+</html>
