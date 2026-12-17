@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-09T21:47:34.790Z",
+  "updated": "2026-12-17T19:52:26.213Z",
   "tabs": [
     {
       "id": "resources",
@@ -441,6 +441,19 @@
       "url": "https://integrity-cabinets.github.io/ic-dealer-resources/files/Integrity-Cabinets-Logos.zip",
       "featured": false,
       "type": "zip"
+    },
+    {
+      "tab": "resources",
+      "title": "IC - Door Price Groups - 2027",
+      "meta": "Updated December 2026",
+      "badge": {
+        "type": "monogram",
+        "text": "IC"
+      },
+      "url": "https://integrity-cabinets.github.io/ic-dealer-resources/files/Integrity-Cabinets-Door-Price-Groups-2027.pdf",
+      "featured": false,
+      "type": "pdf",
+      "new": "2026-12-17"
     }
   ]
 }
