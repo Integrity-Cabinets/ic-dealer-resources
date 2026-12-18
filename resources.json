@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-17T20:03:35.142Z",
+  "updated": "2026-12-18T15:05:56.223Z",
   "tabs": [
     {
       "id": "resources",
@@ -78,10 +78,10 @@
         "type": "monogram",
         "text": "IC"
       },
-      "url": "https://integrity-cabinets.github.io/ic-dealer-resources/files/IMPACT-Series-SpecBook-2027.zip",
+      "url": "https://integrity-cabinets.github.io/ic-dealer-resources/files/IMPACT-Series-SpecBook-2027.pdf",
       "featured": true,
       "new": "2026-12-09",
-      "type": "zip"
+      "type": "pdf"
     },
     {
       "tab": "resources",
